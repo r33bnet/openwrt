@@ -69,7 +69,7 @@ Signed-off-by: Kamil Bienkiewicz <perceivalpercy@gmail.com>
 --- a/drivers/net/ethernet/qualcomm/ppe/edma_tx.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/edma_tx.c
 @@ -220,6 +220,13 @@
- 	 * other stopped queue stopped forever once its ring fills.
+ 	 * for its queue q (edma_cfg_tx_fill_per_port_tx_map()).
  	 */
  	if (unlikely(!edma_ctx->tx_requeue_stop)) {
 +		/* Pairs with the barrier in edma_port_xmit(): the consumer
@@ -79,9 +79,9 @@ Signed-off-by: Kamil Bienkiewicz <perceivalpercy@gmail.com>
 +		 */
 +		smp_mb();
 +
- 		queue_id = (txcmpl_ring->id - edma_ctx->hw_info->txcmpl->ring_start) %
+ 		cpu_id = smp_processor_id();
+ 		queue_id = (txcmpl_ring - edma_ctx->txcmpl_rings) %
  			   num_possible_cpus();
- 		nq = netdev_get_tx_queue(txcmpl_ring->napi.dev, queue_id);
 @@ -666,6 +673,24 @@
  }
  
