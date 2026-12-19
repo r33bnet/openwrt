@@ -27,7 +27,7 @@ newstack/target/linux/qualcommax/patches-6.18/0944.
  MODULE_DESCRIPTION("Qualcomm Atheros QCA808X PHY driver");
  MODULE_AUTHOR("Matus Ujhelyi, Luo Jie");
  MODULE_LICENSE("GPL");
-@@ -956,6 +966,24 @@
+@@ -956,6 +966,24 @@ static int qca8084_phy_package_config_in
  	switch (shared_priv->package_mode) {
  	case QCA808X_PCS1_SGMII_MAC_PCS0_SGMII_MAC:
  	case QCA808X_PCS1_SGMII_MAC_PCS0_SGMII_PHY:

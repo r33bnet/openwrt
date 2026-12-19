@@ -30,7 +30,7 @@ it is restored there while enabled.
  #define PCS_MISC2			0x218
  #define PCS_MISC2_RATE_MASK		GENMASK(1, 0)
  #define PCS_MISC2_MODE_MASK		GENMASK(6, 4)
-@@ -162,6 +165,9 @@
+@@ -162,6 +165,9 @@ struct ipq_pcs {
  	struct clk_hw rx_hw;
  	/* TX clock supplied to NSSCC */
  	struct clk_hw tx_hw;
@@ -40,7 +40,7 @@ it is restored there while enabled.
  
  	struct ipq_pcs_mii *qpcs_mii[PCS_MAX_MII_NRS];
  	struct reset_control *xpcs_rstc;
-@@ -464,6 +470,18 @@
+@@ -464,6 +470,18 @@ static int ipq_pcs_config_mode(struct ip
  
  	qpcs->interface = interface;
  
@@ -59,7 +59,7 @@ it is restored there while enabled.
  	/* The clock output register is only writable after PLL reset
  	 * and calibration, so this cannot be done at probe.
  	 */
-@@ -1086,6 +1104,61 @@
+@@ -1086,6 +1104,61 @@ static const struct clk_ops ipq_pcs_tx_c
  	.recalc_rate = ipq_pcs_tx_clk_recalc_rate,
  };
  
@@ -121,7 +121,7 @@ it is restored there while enabled.
  static struct clk_hw *ipq_pcs_clk_hw_get(struct of_phandle_args *clkspec,
  					 void *data)
  {
-@@ -1096,6 +1169,8 @@
+@@ -1096,6 +1169,8 @@ static struct clk_hw *ipq_pcs_clk_hw_get
  		return &qpcs->rx_hw;
  	case PCS_TX_CLK:
  		return &qpcs->tx_hw;
@@ -130,7 +130,7 @@ it is restored there while enabled.
  	}
  
  	return ERR_PTR(-EINVAL);
-@@ -1134,6 +1209,17 @@
+@@ -1134,6 +1209,17 @@ static int ipq_pcs_clk_register(struct i
  	if (ret)
  		return ret;
  

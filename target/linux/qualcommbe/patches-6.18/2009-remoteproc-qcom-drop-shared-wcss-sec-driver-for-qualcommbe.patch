@@ -14,7 +14,7 @@ Porting 2010a-c onto the shared driver is the proper follow-up.
 ---
 --- a/drivers/remoteproc/Kconfig
 +++ b/drivers/remoteproc/Kconfig
-@@ -254,25 +254,6 @@
+@@ -254,25 +254,6 @@ config QCOM_Q6V5_WCSS
  	  Hexagon V5 based WCSS remote processors on e.g. IPQ8074.  This is
  	  a non-TrustZone wireless subsystem.
  
@@ -42,7 +42,7 @@ Porting 2010a-c onto the shared driver is the proper follow-up.
  	depends on RPMSG
 --- a/drivers/remoteproc/Makefile
 +++ b/drivers/remoteproc/Makefile
-@@ -28,7 +28,6 @@
+@@ -28,7 +28,6 @@ obj-$(CONFIG_QCOM_Q6V5_ADSP)		+= qcom_q6
  obj-$(CONFIG_QCOM_Q6V5_MSS)		+= qcom_q6v5_mss.o
  obj-$(CONFIG_QCOM_Q6V5_PAS)		+= qcom_q6v5_pas.o
  obj-$(CONFIG_QCOM_Q6V5_WCSS)		+= qcom_q6v5_wcss.o
@@ -491,7 +491,7 @@ Porting 2010a-c onto the shared driver is the proper follow-up.
 -MODULE_LICENSE("GPL");
 --- a/include/linux/remoteproc.h
 +++ b/include/linux/remoteproc.h
-@@ -204,7 +204,6 @@
+@@ -204,7 +204,6 @@ enum rproc_dump_mechanism {
   * @node:	list node related to the rproc segment list
   * @da:		device address of the segment
   * @size:	size of the segment
@@ -499,7 +499,7 @@ Porting 2010a-c onto the shared driver is the proper follow-up.
   * @priv:	private data associated with the dump_segment
   * @dump:	custom dump function to fill device memory segment associated
   *		with coredump
-@@ -216,7 +215,6 @@
+@@ -216,7 +215,6 @@ struct rproc_dump_segment {
  	dma_addr_t da;
  	size_t size;
  
