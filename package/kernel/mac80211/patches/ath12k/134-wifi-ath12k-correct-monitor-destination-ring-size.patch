@@ -21,14 +21,14 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/core.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/core.c b/drivers/net/wireless/ath/ath12k/core.c
-index efe37dc91afd..0e7c732f8222 100644
 --- a/drivers/net/wireless/ath/ath12k/core.c
 +++ b/drivers/net/wireless/ath/ath12k/core.c
-@@ -51,3 +51,3 @@ ath12k_mem_profile_based_param ath12k_mem_profile_based_param[] = {
-			.rxdma_monitor_buf_ring_size = 4096,
+@@ -49,7 +49,7 @@ ath12k_mem_profile_based_param ath12k_me
+ 		.dp_params = {
+ 			.tx_comp_ring_size = 32768,
+ 			.rxdma_monitor_buf_ring_size = 4096,
 -			.rxdma_monitor_dst_ring_size = 8092,
 +			.rxdma_monitor_dst_ring_size = 8192,
-			.num_pool_tx_desc = 32768,
--- 
-2.53.0
+ 			.num_pool_tx_desc = 32768,
+ 			.rx_desc_count = 12288,
+ 			.rx_release_ring_size = 16384,

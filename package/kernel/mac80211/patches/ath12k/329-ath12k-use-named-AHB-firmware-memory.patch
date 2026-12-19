@@ -20,7 +20,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 
 --- a/drivers/net/wireless/ath/ath12k/qmi.c
 +++ b/drivers/net/wireless/ath/ath12k/qmi.c
-@@ -2893,9 +2893,11 @@ static int ath12k_qmi_assign_target_mem_
+@@ -2971,9 +2971,11 @@ static int ath12k_qmi_assign_target_mem_
  	}
  
  	for (i = 0, idx = 0, mlo_idx = 0; i < ab->qmi.mem_seg_count; i++) {
@@ -33,7 +33,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  			if (!rmem) {
  				ret = -ENODEV;
  				goto out;
-@@ -2925,13 +2927,13 @@ static int ath12k_qmi_assign_target_mem_
+@@ -3003,13 +3005,13 @@ static int ath12k_qmi_assign_target_mem_
  			idx++;
  			break;
  		case BDF_MEM_REGION_TYPE:
@@ -49,7 +49,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  			if (avail_rmem_size < ab->qmi.target_mem[i].size) {
  				ath12k_dbg(ab, ATH12K_DBG_QMI,
  					   "failed to assign mem type %u req size %u avail size %zu\n",
-@@ -2954,8 +2956,7 @@ static int ath12k_qmi_assign_target_mem_
+@@ -3019,8 +3021,7 @@ static int ath12k_qmi_assign_target_mem_
  				ret = -EINVAL;
  				goto out;
  			}
@@ -59,7 +59,9 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  			ab->qmi.target_mem[idx].v.ioaddr =
  				ioremap(ab->qmi.target_mem[idx].paddr,
  					ab->qmi.target_mem[i].size);
-@@ -2975,11 +2976,34 @@ static int ath12k_qmi_assign_target_mem_
+@@ -3033,13 +3034,36 @@ static int ath12k_qmi_assign_target_mem_
+ 			idx++;
+ 			break;
  		case CALDB_MEM_REGION_TYPE:
 -			/* Cold boot calibration is not enabled in Ath12k. Hence,
 -			 * assign paddr = 0.
@@ -100,7 +102,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  			ab->qmi.target_mem[idx].size = ab->qmi.target_mem[i].size;
  			ab->qmi.target_mem[idx].type = ab->qmi.target_mem[i].type;
  			idx++;
-@@ -3037,7 +3061,7 @@ static int ath12k_qmi_assign_target_mem_
+@@ -3067,7 +3091,7 @@ static int ath12k_qmi_assign_target_mem_
  			mlo_idx++;
  			break;
  		case M3_DUMP_REGION_TYPE:
@@ -109,7 +111,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  			if (!rmem) {
  				ret = -EINVAL;
  				goto out;
-@@ -3071,6 +3095,13 @@ static int ath12k_qmi_assign_target_mem_
+@@ -3101,6 +3125,13 @@ static int ath12k_qmi_assign_target_mem_
  				    ab->qmi.target_mem[i].type);
  			break;
  		}
@@ -123,5 +125,3 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	}
  	ab->qmi.mem_seg_count = idx;
  
--- 
-2.51.0

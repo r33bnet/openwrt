@@ -51,11 +51,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wmi.h |  7 ++++++
  3 files changed, 30 insertions(+), 12 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/mac.c b/drivers/net/wireless/ath/ath12k/mac.c
-index af354bef5c0d..773ecd6da8e5 100644
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -11253,6 +11253,8 @@ ath12k_mac_mlo_get_vdev_args(struct ath12k_link_vif *arvif,
+@@ -11289,6 +11289,8 @@ ath12k_mac_mlo_get_vdev_args(struct ath1
  
  	ml_arg->assoc_link = arvif->is_sta_assoc_link;
  
@@ -64,7 +62,7 @@ index af354bef5c0d..773ecd6da8e5 100644
  	partner_info = ml_arg->partner_info;
  
  	links = ahvif->links_map;
-@@ -11276,6 +11278,7 @@ ath12k_mac_mlo_get_vdev_args(struct ath12k_link_vif *arvif,
+@@ -11312,6 +11314,7 @@ ath12k_mac_mlo_get_vdev_args(struct ath1
  
  		partner_info->vdev_id = arvif_p->vdev_id;
  		partner_info->hw_link_id = arvif_p->ar->pdev->hw_link_id;
@@ -72,11 +70,9 @@ index af354bef5c0d..773ecd6da8e5 100644
  		ether_addr_copy(partner_info->addr, link_conf->addr);
  		ml_arg->num_partner_links++;
  		partner_info++;
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.c b/drivers/net/wireless/ath/ath12k/wmi.c
-index e7689ee3e701..ad739bffcf88 100644
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -1228,10 +1228,14 @@ int ath12k_wmi_vdev_start(struct ath12k *ar, struct wmi_vdev_start_req_arg *arg,
+@@ -1237,10 +1237,14 @@ int ath12k_wmi_vdev_start(struct ath12k
  				   le32_encode_bits(arg->ml.mcast_link,
  						    ATH12K_WMI_FLAG_MLO_MCAST_VDEV) |
  				   le32_encode_bits(arg->ml.link_add,
@@ -94,7 +90,7 @@ index e7689ee3e701..ad739bffcf88 100644
  
  		ptr += sizeof(*ml_params);
  
-@@ -1244,19 +1248,23 @@ int ath12k_wmi_vdev_start(struct ath12k *ar, struct wmi_vdev_start_req_arg *arg,
+@@ -1253,19 +1257,23 @@ int ath12k_wmi_vdev_start(struct ath12k
  		partner_info = ptr;
  
  		for (i = 0; i < arg->ml.num_partner_links; i++) {
@@ -127,8 +123,6 @@ index e7689ee3e701..ad739bffcf88 100644
  
  			partner_info++;
  		}
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.h b/drivers/net/wireless/ath/ath12k/wmi.h
-index c452e3d57a29..51f3426e1fcd 100644
 --- a/drivers/net/wireless/ath/ath12k/wmi.h
 +++ b/drivers/net/wireless/ath/ath12k/wmi.h
 @@ -2954,10 +2954,13 @@ struct wmi_vdev_create_mlo_params {
@@ -170,6 +164,3 @@ index c452e3d57a29..51f3426e1fcd 100644
  	u8 num_partner_links;
  	struct wmi_ml_partner_info partner_info[ATH12K_WMI_MLO_MAX_LINKS];
  };
--- 
-2.53.0
-

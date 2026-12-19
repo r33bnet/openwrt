@@ -55,7 +55,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  struct htt_resp_msg {
 --- a/drivers/net/wireless/ath/ath12k/dp_peer.h
 +++ b/drivers/net/wireless/ath/ath12k/dp_peer.h
-@@ -183,6 +183,8 @@ struct ath12k_dp_peer *ath12k_dp_peer_find_by_peerid(struct ath12k_pdev_dp *dp_pdev,
+@@ -183,6 +183,8 @@ struct ath12k_dp_peer *ath12k_dp_peer_fi
  struct ath12k_dp_link_peer *
  ath12k_dp_link_peer_find_by_peerid(struct ath12k_pdev_dp *dp_pdev, u16 peer_id);
  void ath12k_dp_link_peer_free(struct ath12k_dp_link_peer *peer);
@@ -68,7 +68,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  #endif
 --- a/drivers/net/wireless/ath/ath12k/dp_peer.c
 +++ b/drivers/net/wireless/ath/ath12k/dp_peer.c
-@@ -704,18 +704,27 @@ void ath12k_dp_link_peer_reset_rx_stats(
+@@ -703,18 +703,27 @@ void ath12k_dp_link_peer_reset_rx_stats(
  		memset(rx_stats, 0, sizeof(*rx_stats));
  }
  
@@ -101,7 +101,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
  	for (i = 0; i < ag->num_hw; i++) {
  		ah = ag->ah[i];
-@@ -733,21 +742,75 @@ int ath12k_dp_peer_fixup_peer_id(struct
+@@ -736,8 +745,34 @@ int ath12k_dp_peer_fixup_peer_id(struct
  
  	/* dp_hw->peer_lock is held */
  
@@ -138,8 +138,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
  	for (i = 0; i < ATH12K_NUM_MAX_LINKS; i++) {
  		link_peer = rcu_dereference_protected(dp_peer->link_peers[i],
- 						      lockdep_is_held(&dp_hw->peer_lock));
- 		if (link_peer)
+@@ -746,11 +781,39 @@ int ath12k_dp_peer_fixup_peer_id(struct
  			link_peer->ml_id = peer_id;
  	}
  
@@ -183,7 +182,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 +}
 --- a/drivers/net/wireless/ath/ath12k/dp_htt.c
 +++ b/drivers/net/wireless/ath/ath12k/dp_htt.c
-@@ -587,6 +587,7 @@ static void ath12k_dp_htt_mlo_peer_map_h
+@@ -582,6 +582,7 @@ static void ath12k_dp_htt_mlo_peer_map_h
  	struct htt_resp_msg *resp = (struct htt_resp_msg *)skb->data;
  	struct htt_t2h_mlo_peer_map_event *ev = &resp->mlo_peer_map_ev;
  	u16 raw_peer_id, peer_id, addr_h16;
@@ -191,7 +190,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	u8 peer_addr[ETH_ALEN];
  	int ret;
  
-@@ -604,25 +605,36 @@ static void ath12k_dp_htt_mlo_peer_map_h
+@@ -600,25 +601,36 @@ static void ath12k_dp_htt_mlo_peer_map_h
  	ath12k_dp_get_mac_addr(le32_to_cpu(ev->mac_addr_l32), addr_h16,
  			       peer_addr);
  
@@ -201,6 +200,14 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 +				   HTT_T2H_MLO_PEER_MAP_AST_IDX);
 +	ast_hash = le32_get_bits(ev->ast_info,
 +				 HTT_T2H_MLO_PEER_MAP_CACHE_SET_NUM);
++
++	ret = ath12k_dp_peer_mlo_map_event(ab, peer_addr, peer_id,
++					  ast_hash, hw_peer_id);
++	if (ret)
++		ath12k_warn(ab,
++			    "failed to map mlo peer %pM id %u ast %u/%u: %d\n",
++			    peer_addr, peer_id, hw_peer_id, ast_hash, ret);
++}
  
 -	/*
 -	 * Fix up the dp_peer entry created with ATH12K_MLO_PEER_ID_PENDING
@@ -217,15 +224,6 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 -			ath12k_warn(ab,
 -				    "failed to fix up peer id %u for dp peer %pM: %d\n",
 -				    peer_id, peer_addr, ret);
--	}
-+	ret = ath12k_dp_peer_mlo_map_event(ab, peer_addr, peer_id,
-+					  ast_hash, hw_peer_id);
-+	if (ret)
-+		ath12k_warn(ab,
-+			    "failed to map mlo peer %pM id %u ast %u/%u: %d\n",
-+			    peer_addr, peer_id, hw_peer_id, ast_hash, ret);
-+}
-+
 +static void ath12k_dp_htt_mlo_peer_unmap_handler(struct ath12k_base *ab,
 +						 struct sk_buff *skb)
 +{
@@ -236,7 +234,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 +		ath12k_warn(ab, "unexpected htt mlo peer unmap event len %u\n",
 +			    skb->len);
 +		return;
-+	}
+ 	}
 +
 +	peer_id = le32_get_bits(*info0,
 +				HTT_T2H_MLO_PEER_UNMAP_INFO0_MLO_PEER_ID);
@@ -246,7 +244,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  }
  
  void ath12k_dp_htt_htc_t2h_msg_handler(struct ath12k_base *ab,
-@@ -708,6 +728,9 @@ void ath12k_dp_htt_htc_t2h_msg_handler(s
+@@ -708,6 +720,9 @@ void ath12k_dp_htt_htc_t2h_msg_handler(s
  	case HTT_T2H_MSG_TYPE_MLO_RX_PEER_MAP:
  		ath12k_dp_htt_mlo_peer_map_handler(ab, skb);
  		break;
@@ -256,5 +254,3 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	default:
  		ath12k_dbg(ab, ATH12K_DBG_DP_HTT, "dp_htt event %d not handled\n",
  			   type);
--- 
-2.51.0

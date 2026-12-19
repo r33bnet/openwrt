@@ -21,7 +21,7 @@ Boards with 512 MiB or more and no DT property keep the default mode.
 ---
 --- a/drivers/net/wireless/ath/ath12k/wifi7/ahb.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/ahb.c
-@@ -51,7 +51,10 @@
+@@ -51,7 +51,10 @@ static int ath12k_wifi7_ahb_probe(struct
  		return -EOPNOTSUPP;
  	}
  

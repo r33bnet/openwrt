@@ -35,7 +35,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
  #define QMI_WLFW_REQUEST_MEM_IND_V01		0x0035
  #define QMI_WLFW_FW_MEM_READY_IND_V01		0x0037
-@@ -178,6 +181,7 @@
+@@ -178,6 +181,7 @@ enum ath12k_qmi_target_mem {
  	CALDB_MEM_REGION_TYPE = 0x4,
  	MLO_GLOBAL_MEM_REGION_TYPE = 0x8,
  	PAGEABLE_MEM_REGION_TYPE = 0x9,
@@ -45,7 +45,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
 --- a/drivers/net/wireless/ath/ath12k/qmi.c
 +++ b/drivers/net/wireless/ath/ath12k/qmi.c
-@@ -2868,6 +2868,15 @@
+@@ -2868,6 +2868,15 @@ static int ath12k_qmi_assign_pci_target_
  		chunk = &ab->qmi.target_mem[i];
  
  		switch (chunk->type) {
@@ -63,7 +63,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  		case PAGEABLE_MEM_REGION_TYPE:
 --- a/drivers/net/wireless/ath/ath12k/coredump.c
 +++ b/drivers/net/wireless/ath/ath12k/coredump.c
-@@ -15,6 +15,7 @@
+@@ -15,6 +15,7 @@ ath12k_fw_crash_dump_type ath12k_coredum
  
  	switch (type) {
  	case HOST_DDR_REGION_TYPE:
@@ -71,5 +71,3 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  		dump_type = FW_CRASH_DUMP_REMOTE_MEM_DATA;
  		break;
  	case M3_DUMP_REGION_TYPE:
--- 
-2.51.0

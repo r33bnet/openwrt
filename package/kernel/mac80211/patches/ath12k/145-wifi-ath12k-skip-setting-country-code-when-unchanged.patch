@@ -19,11 +19,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/mac.c | 12 ++++++++++++
  1 file changed, 12 insertions(+)
 
-diff --git a/drivers/net/wireless/ath/ath12k/mac.c b/drivers/net/wireless/ath/ath12k/mac.c
-index e48a31703639..426a25b871f0 100644
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -15006,6 +15006,8 @@ static int ath12k_mac_hw_register(struct ath12k_hw *ah)
+@@ -15091,6 +15091,8 @@ static int ath12k_mac_hw_register(struct
  
  		if (this_ab->hw_params->current_cc_support) {
  			struct wmi_set_current_country_arg current_cc = {};
@@ -32,7 +30,7 @@ index e48a31703639..426a25b871f0 100644
  
  			spin_lock_bh(&this_ab->base_lock);
  			memcpy(&current_cc.alpha2, this_ab->new_alpha2, 2);
-@@ -15016,6 +15018,16 @@ static int ath12k_mac_hw_register(struct ath12k_hw *ah)
+@@ -15101,6 +15103,16 @@ static int ath12k_mac_hw_register(struct
  
  			memcpy(&ar->alpha2, current_cc.alpha2, 2);
  
@@ -49,6 +47,3 @@ index e48a31703639..426a25b871f0 100644
  			reinit_completion(&ar->regd_update_completed);
  
  			ret = ath12k_wmi_send_set_current_country_cmd(ar, &current_cc);
--- 
-2.53.0
-

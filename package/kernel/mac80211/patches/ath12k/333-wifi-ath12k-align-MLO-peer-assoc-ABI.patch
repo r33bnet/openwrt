@@ -37,5 +37,3 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  } __packed;
  
  struct wmi_peer_assoc_complete_cmd {
--- 
-2.51.0

@@ -31,11 +31,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wmi.h      |  1 +
  4 files changed, 21 insertions(+)
 
-diff --git a/drivers/net/wireless/ath/ath12k/hw.h b/drivers/net/wireless/ath/ath12k/hw.h
-index d135b2936378..ad62f93441b3 100644
 --- a/drivers/net/wireless/ath/ath12k/hw.h
 +++ b/drivers/net/wireless/ath/ath12k/hw.h
-@@ -192,6 +192,7 @@ struct ath12k_hw_params {
+@@ -196,6 +196,7 @@ struct ath12k_hw_params {
  	bool supports_shadow_regs:1;
  	bool supports_aspm:1;
  	bool current_cc_support:1;
@@ -43,11 +41,9 @@ index d135b2936378..ad62f93441b3 100644
  
  	u32 num_tcl_banks;
  	u32 max_tx_ring;
-diff --git a/drivers/net/wireless/ath/ath12k/mac.c b/drivers/net/wireless/ath/ath12k/mac.c
-index d7e93a20ca36..5e4798ae8e99 100644
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -9722,6 +9722,19 @@ static int ath12k_mac_start(struct ath12k *ar)
+@@ -9772,6 +9772,19 @@ static int ath12k_mac_start(struct ath12
  		goto err;
  	}
  
@@ -67,11 +63,9 @@ index d7e93a20ca36..5e4798ae8e99 100644
  	__ath12k_set_antenna(ar, ar->cfg_tx_chainmask, ar->cfg_rx_chainmask);
  
  	/* TODO: Do we need to enable ANI? */
-diff --git a/drivers/net/wireless/ath/ath12k/wifi7/hw.c b/drivers/net/wireless/ath/ath12k/wifi7/hw.c
-index 8bc841dbac00..1ab1168510aa 100644
 --- a/drivers/net/wireless/ath/ath12k/wifi7/hw.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/hw.c
-@@ -390,6 +390,7 @@ static const struct ath12k_hw_params ath12k_wifi7_hw_params[] = {
+@@ -393,6 +393,7 @@ static const struct ath12k_hw_params ath
  					BIT(NL80211_IFTYPE_MESH_POINT) |
  					BIT(NL80211_IFTYPE_AP_VLAN),
  		.supports_monitor = false,
@@ -79,7 +73,7 @@ index 8bc841dbac00..1ab1168510aa 100644
  
  		.idle_ps = false,
  		.download_calib = true,
-@@ -480,6 +481,7 @@ static const struct ath12k_hw_params ath12k_wifi7_hw_params[] = {
+@@ -485,6 +486,7 @@ static const struct ath12k_hw_params ath
  				   BIT(NL80211_IFTYPE_P2P_CLIENT) |
  				   BIT(NL80211_IFTYPE_P2P_GO),
  		.supports_monitor = true,
@@ -87,7 +81,7 @@ index 8bc841dbac00..1ab1168510aa 100644
  
  		.idle_ps = true,
  		.download_calib = false,
-@@ -568,6 +570,7 @@ static const struct ath12k_hw_params ath12k_wifi7_hw_params[] = {
+@@ -575,6 +577,7 @@ static const struct ath12k_hw_params ath
  					BIT(NL80211_IFTYPE_MESH_POINT) |
  					BIT(NL80211_IFTYPE_AP_VLAN),
  		.supports_monitor = true,
@@ -95,23 +89,7 @@ index 8bc841dbac00..1ab1168510aa 100644
  
  		.idle_ps = false,
  		.download_calib = true,
-@@ -654,6 +657,7 @@ static const struct ath12k_hw_params ath12k_wifi7_hw_params[] = {
-				   BIT(NL80211_IFTYPE_AP) |
-				   BIT(NL80211_IFTYPE_MESH_POINT),
- 		.supports_monitor = true,
-+		.supports_cong_ctrl_max_msdus = true,
- 
- 		.idle_ps = false,
- 		.download_calib = true,
-@@ -738,6 +742,7 @@ static const struct ath12k_hw_params ath12k_wifi7_hw_params[] = {
- 				   BIT(NL80211_IFTYPE_P2P_CLIENT) |
- 				   BIT(NL80211_IFTYPE_P2P_GO),
- 		.supports_monitor = true,
-+		.supports_cong_ctrl_max_msdus = false,
- 
- 		.idle_ps = true,
- 		.download_calib = false,
-@@ -826,6 +831,7 @@ static const struct ath12k_hw_params ath12k_wifi7_hw_params[] = {
+@@ -663,6 +666,7 @@ static const struct ath12k_hw_params ath
  				   BIT(NL80211_IFTYPE_AP) |
  				   BIT(NL80211_IFTYPE_MESH_POINT),
  		.supports_monitor = true,
@@ -119,8 +97,22 @@ index 8bc841dbac00..1ab1168510aa 100644
  
  		.idle_ps = false,
  		.download_calib = true,
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.h b/drivers/net/wireless/ath/ath12k/wmi.h
-index 20e3939e8820..c813b2848b5b 100644
+@@ -749,6 +753,7 @@ static const struct ath12k_hw_params ath
+ 				   BIT(NL80211_IFTYPE_P2P_CLIENT) |
+ 				   BIT(NL80211_IFTYPE_P2P_GO),
+ 		.supports_monitor = true,
++		.supports_cong_ctrl_max_msdus = false,
+ 
+ 		.idle_ps = true,
+ 		.download_calib = false,
+@@ -839,6 +844,7 @@ static const struct ath12k_hw_params ath
+ 				   BIT(NL80211_IFTYPE_AP) |
+ 				   BIT(NL80211_IFTYPE_MESH_POINT),
+ 		.supports_monitor = true,
++		.supports_cong_ctrl_max_msdus = true,
+ 
+ 		.idle_ps = false,
+ 		.download_calib = true,
 --- a/drivers/net/wireless/ath/ath12k/wmi.h
 +++ b/drivers/net/wireless/ath/ath12k/wmi.h
 @@ -1083,6 +1083,7 @@ enum wmi_tlv_pdev_param {
@@ -131,5 +123,3 @@ index 20e3939e8820..c813b2848b5b 100644
  	WMI_PDEV_PARAM_SET_CMD_OBSS_PD_THRESHOLD = 0xbc,
  	WMI_PDEV_PARAM_SET_CMD_OBSS_PD_PER_AC = 0xbe,
  	WMI_PDEV_PARAM_ENABLE_SR_PROHIBIT = 0xc6,
--- 
-2.53.0

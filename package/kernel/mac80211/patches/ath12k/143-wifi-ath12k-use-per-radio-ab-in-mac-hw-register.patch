@@ -30,11 +30,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/mac.c | 12 +++++++-----
  1 file changed, 7 insertions(+), 5 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/mac.c b/drivers/net/wireless/ath/ath12k/mac.c
-index 9a775602775d..7a07e6a81823 100644
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -14995,24 +14995,26 @@ static int ath12k_mac_hw_register(struct ath12k_hw *ah)
+@@ -15080,24 +15080,26 @@ static int ath12k_mac_hw_register(struct
  		wiphy->interface_modes &= ~BIT(NL80211_IFTYPE_MONITOR);
  
  	for_each_ar(ah, ar, i) {
@@ -66,6 +64,3 @@ index 9a775602775d..7a07e6a81823 100644
  					    "failed set cc code for mac register: %d\n",
  					    ret);
  		}
--- 
-2.53.0
-

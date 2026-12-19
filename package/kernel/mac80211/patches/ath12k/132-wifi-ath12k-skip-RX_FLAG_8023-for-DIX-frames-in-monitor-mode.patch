@@ -30,11 +30,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c |  7 +------
  3 files changed, 3 insertions(+), 24 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/dp_mon.c b/drivers/net/wireless/ath/ath12k/dp_mon.c
-index 44c5cff75f16..cfcfa93eeb44 100644
 --- a/drivers/net/wireless/ath/ath12k/dp_mon.c
 +++ b/drivers/net/wireless/ath/ath12k/dp_mon.c
-@@ -493,9 +493,7 @@ EXPORT_SYMBOL(ath12k_dp_mon_update_radiotap);
+@@ -493,9 +493,7 @@ EXPORT_SYMBOL(ath12k_dp_mon_update_radio
  void ath12k_dp_mon_rx_deliver_msdu(struct ath12k_pdev_dp *dp_pdev,
  				   struct napi_struct *napi,
  				   struct sk_buff *msdu,
@@ -45,7 +43,7 @@ index 44c5cff75f16..cfcfa93eeb44 100644
  {
  	struct ath12k_dp *dp = dp_pdev->dp;
  	struct ath12k_base *ab = dp->ab;
-@@ -511,7 +509,6 @@ void ath12k_dp_mon_rx_deliver_msdu(struct ath12k_pdev_dp *dp_pdev,
+@@ -511,7 +509,6 @@ void ath12k_dp_mon_rx_deliver_msdu(struc
  	struct ath12k_skb_rxcb *rxcb = ATH12K_SKB_RXCB(msdu);
  	struct hal_rx_desc_data rx_info;
  	bool is_mcbc = rxcb->is_mcbc;
@@ -53,7 +51,7 @@ index 44c5cff75f16..cfcfa93eeb44 100644
  	struct hal_rx_desc *rx_desc = (struct hal_rx_desc *)msdu->data;
  	u8 addr[ETH_ALEN] = {};
  
-@@ -570,17 +567,6 @@ void ath12k_dp_mon_rx_deliver_msdu(struct ath12k_pdev_dp *dp_pdev,
+@@ -570,17 +567,6 @@ void ath12k_dp_mon_rx_deliver_msdu(struc
  	rx_status = IEEE80211_SKB_RXCB(msdu);
  	*rx_status = *status;
  
@@ -71,11 +69,9 @@ index 44c5cff75f16..cfcfa93eeb44 100644
  	ieee80211_rx_napi(ath12k_pdev_dp_to_hw(dp_pdev), pubsta, msdu, napi);
  }
  EXPORT_SYMBOL(ath12k_dp_mon_rx_deliver_msdu);
-diff --git a/drivers/net/wireless/ath/ath12k/dp_mon.h b/drivers/net/wireless/ath/ath12k/dp_mon.h
-index 167028d27513..162cdcaa57a7 100644
 --- a/drivers/net/wireless/ath/ath12k/dp_mon.h
 +++ b/drivers/net/wireless/ath/ath12k/dp_mon.h
-@@ -112,9 +112,7 @@ void ath12k_dp_mon_update_radiotap(struct ath12k_pdev_dp *dp_pdev,
+@@ -112,9 +112,7 @@ void ath12k_dp_mon_update_radiotap(struc
  void ath12k_dp_mon_rx_deliver_msdu(struct ath12k_pdev_dp *dp_pdev,
  				   struct napi_struct *napi,
  				   struct sk_buff *msdu,
@@ -86,11 +82,9 @@ index 167028d27513..162cdcaa57a7 100644
  struct sk_buff *
  ath12k_dp_mon_rx_merg_msdus(struct ath12k_pdev_dp *dp_pdev,
  			    struct dp_mon_mpdu *mon_mpdu,
-diff --git a/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c b/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c
-index c84c42a3d377..016b0c38e51e 100644
 --- a/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c
-@@ -2481,7 +2481,6 @@ ath12k_wifi7_dp_mon_rx_deliver(struct ath12k_pdev_dp *dp_pdev,
+@@ -2481,7 +2481,6 @@ ath12k_wifi7_dp_mon_rx_deliver(struct at
  {
  	struct sk_buff *mon_skb, *skb_next, *header;
  	struct ieee80211_rx_status *rxs = &dp_pdev->rx_status;
@@ -98,7 +92,7 @@ index c84c42a3d377..016b0c38e51e 100644
  
  	mon_skb = ath12k_dp_mon_rx_merg_msdus(dp_pdev, mon_mpdu, ppduinfo, rxs);
  	if (!mon_skb)
-@@ -2508,12 +2507,8 @@ ath12k_wifi7_dp_mon_rx_deliver(struct ath12k_pdev_dp *dp_pdev,
+@@ -2508,12 +2507,8 @@ ath12k_wifi7_dp_mon_rx_deliver(struct at
  		}
  		rxs->flag |= RX_FLAG_ONLY_MONITOR;
  
@@ -112,6 +106,3 @@ index c84c42a3d377..016b0c38e51e 100644
  		mon_skb = skb_next;
  	} while (mon_skb);
  	rxs->flag = 0;
--- 
-2.53.0
-

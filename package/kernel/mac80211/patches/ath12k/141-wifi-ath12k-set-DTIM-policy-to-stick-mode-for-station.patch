@@ -28,11 +28,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wmi.h |  7 +++++++
  2 files changed, 18 insertions(+)
 
-diff --git a/drivers/net/wireless/ath/ath12k/mac.c b/drivers/net/wireless/ath/ath12k/mac.c
-index 5e4798ae8e99..22dbc86578ab 100644
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -3985,6 +3985,17 @@ static void ath12k_bss_assoc(struct ath12k *ar,
+@@ -4047,6 +4047,17 @@ static void ath12k_bss_assoc(struct ath1
  		ath12k_warn(ar->ab, "failed to set vdev %i OBSS PD parameters: %d\n",
  			    arvif->vdev_id, ret);
  
@@ -50,8 +48,6 @@ index 5e4798ae8e99..22dbc86578ab 100644
  	if (test_bit(WMI_TLV_SERVICE_11D_OFFLOAD, ar->ab->wmi_ab.svc_map) &&
  	    ahvif->vdev_type == WMI_VDEV_TYPE_STA &&
  	    ahvif->vdev_subtype == WMI_VDEV_SUBTYPE_NONE)
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.h b/drivers/net/wireless/ath/ath12k/wmi.h
-index 83103fdefafc..b508aa759bd8 100644
 --- a/drivers/net/wireless/ath/ath12k/wmi.h
 +++ b/drivers/net/wireless/ath/ath12k/wmi.h
 @@ -2331,6 +2331,13 @@ enum wmi_slot_time {
@@ -68,6 +64,3 @@ index 83103fdefafc..b508aa759bd8 100644
  enum wmi_preamble {
  	WMI_VDEV_PREAMBLE_LONG = 1,
  	WMI_VDEV_PREAMBLE_SHORT = 2,
--- 
-2.53.0
-

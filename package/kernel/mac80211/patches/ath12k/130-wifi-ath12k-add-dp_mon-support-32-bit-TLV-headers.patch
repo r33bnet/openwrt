@@ -24,11 +24,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  .../net/wireless/ath/ath12k/wifi7/dp_mon.c    | 57 ++++++++++---------
  1 file changed, 29 insertions(+), 28 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c b/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c
-index 7dd4a49d64d5..06ca96c3cc7e 100644
 --- a/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c
-@@ -1565,16 +1565,17 @@ ath12k_wifi7_dp_mon_parse_status_msdu_end(struct ath12k_mon_data *pmon,
+@@ -1565,16 +1565,17 @@ ath12k_wifi7_dp_mon_parse_status_msdu_en
  static enum hal_rx_mon_status
  ath12k_wifi7_dp_mon_rx_parse_status_tlv(struct ath12k_pdev_dp *dp_pdev,
  					struct ath12k_mon_data *pmon,
@@ -67,7 +65,7 @@ index 7dd4a49d64d5..06ca96c3cc7e 100644
  	u32 cookie;
  	int buf_id;
  	u8 rbm;
-@@ -2959,8 +2961,8 @@ ath12k_wifi7_dp_rx_mon_buf_done(struct ath12k_base *ab, struct hal_srng *srng,
+@@ -2959,8 +2961,8 @@ ath12k_wifi7_dp_rx_mon_buf_done(struct a
  				skb->len + skb_tailroom(skb),
  				DMA_FROM_DEVICE);
  
@@ -78,7 +76,7 @@ index 7dd4a49d64d5..06ca96c3cc7e 100644
  		return DP_MON_STATUS_NO_DMA;
  
  	return DP_MON_STATUS_REPLINISH;
-@@ -2972,39 +2974,38 @@ ath12k_wifi7_dp_mon_parse_rx_dest(struct ath12k_pdev_dp *dp_pdev,
+@@ -2972,39 +2974,38 @@ ath12k_wifi7_dp_mon_parse_rx_dest(struct
  				  struct sk_buff *skb)
  {
  	struct ath12k *ar = ath12k_pdev_dp_to_ar(dp_pdev);
@@ -128,7 +126,7 @@ index 7dd4a49d64d5..06ca96c3cc7e 100644
  			break;
  
  	} while ((hal_status == HAL_RX_MON_STATUS_PPDU_NOT_DONE) ||
-@@ -3056,15 +3057,16 @@ ath12k_wifi7_dp_rx_reap_mon_status_ring(struct ath12k_base *ab, int mac_id,
+@@ -3056,15 +3057,16 @@ ath12k_wifi7_dp_rx_reap_mon_status_ring(
  	int buf_id, srng_id, num_buffs_reaped = 0;
  	enum dp_mon_status_buf_state reap_status;
  	struct dp_rxdma_mon_ring *rx_ring;
@@ -146,7 +144,7 @@ index 7dd4a49d64d5..06ca96c3cc7e 100644
  	u32 cookie;
  	u8 rbm;
  
-@@ -3109,14 +3111,13 @@ ath12k_wifi7_dp_rx_reap_mon_status_ring(struct ath12k_base *ab, int mac_id,
+@@ -3109,14 +3111,13 @@ ath12k_wifi7_dp_rx_reap_mon_status_ring(
  						skb->len + skb_tailroom(skb),
  						DMA_FROM_DEVICE);
  
@@ -166,6 +164,3 @@ index 7dd4a49d64d5..06ca96c3cc7e 100644
  				/* RxDMA status done bit might not be set even
  				 * though tp is moved by HW.
  				 */
--- 
-2.53.0
-

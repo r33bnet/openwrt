@@ -21,7 +21,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 
 --- a/drivers/net/wireless/ath/ath12k/ahb.c
 +++ b/drivers/net/wireless/ath/ath12k/ahb.c
-@@ -466,6 +466,7 @@ static int ath12k_ahb_power_up(struct at
+@@ -363,6 +363,7 @@ static int ath12k_ahb_power_up(struct at
  	char fw_name[ATH12K_USERPD_FW_NAME_LEN];
  	char fw2_name[ATH12K_USERPD_FW_NAME_LEN];
  	bool spawn_requested = false;
@@ -29,7 +29,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	struct device *dev = ab->dev;
  	const struct firmware *fw, *fw2;
  	struct reserved_mem *rmem = NULL;
-@@ -476,18 +477,26 @@ static int ath12k_ahb_power_up(struct at
+@@ -373,18 +374,26 @@ static int ath12k_ahb_power_up(struct at
  	u32 pasid;
  	int ret;
  
@@ -64,7 +64,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
  	ret = ath12k_ahb_get_firmware_name(ab, 0, fw_name, sizeof(fw_name));
  	if (ret) {
-@@ -514,12 +523,14 @@ static int ath12k_ahb_power_up(struct at
+@@ -411,12 +420,14 @@ static int ath12k_ahb_power_up(struct at
  		ATH12K_AHB_UPD_SWID;
  
  	/* Load FW image to a reserved memory location */
@@ -81,7 +81,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	if (ret) {
  		ath12k_err(ab, "Failed to load MDT segments: %d\n", ret);
  		goto err_fw;
-@@ -601,6 +612,15 @@ err_fw2:
+@@ -498,6 +509,15 @@ err_fw2:
  	release_firmware(fw2);
  err_fw:
  	release_firmware(fw);
@@ -109,5 +109,3 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	struct completion rootpd_ready;
  	struct notifier_block root_pd_nb;
  	void *root_pd_notifier;
--- 
-2.51.0

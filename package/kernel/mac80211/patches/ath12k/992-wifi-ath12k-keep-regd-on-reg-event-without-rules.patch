@@ -25,7 +25,7 @@ completes regd_update_completed for that radio.
 ---
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -6076,11 +6076,6 @@
+@@ -6076,11 +6076,6 @@ static int ath12k_pull_reg_chan_list_ext
  		}
  	}
  
@@ -37,7 +37,7 @@ completes regd_update_completed for that radio.
  	memcpy(reg_info->alpha2, &ev->alpha2, REG_ALPHA2_LEN);
  
  	reg_info->dfs_region = le32_to_cpu(ev->dfs_region);
-@@ -6111,6 +6106,17 @@
+@@ -6111,6 +6106,17 @@ static int ath12k_pull_reg_chan_list_ext
  		break;
  	}
  
@@ -55,7 +55,7 @@ completes regd_update_completed for that radio.
  	reg_info->is_ext_reg_event = true;
  
  	reg_info->min_bw_2g = le32_to_cpu(ev->min_bw_2g);
-@@ -7031,6 +7037,17 @@
+@@ -7031,6 +7037,17 @@ static int ath12k_reg_chan_list_event(st
  	}
  
  	ret = ath12k_pull_reg_chan_list_ext_update_ev(ab, skb, reg_info);

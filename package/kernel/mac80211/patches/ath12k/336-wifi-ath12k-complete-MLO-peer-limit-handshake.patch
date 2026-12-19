@@ -15,11 +15,9 @@ of appending a field that old firmware does not know about.
 
 Signed-off-by: JiaY-shi <shi05275@163.com>
 ---
-diff --git a/drivers/net/wireless/ath/ath12k/core.h b/drivers/net/wireless/ath/ath12k/core.h
-index e0411e9..a0e4a51 100644
 --- a/drivers/net/wireless/ath/ath12k/core.h
 +++ b/drivers/net/wireless/ath/ath12k/core.h
-@@ -1180,6 +1180,10 @@ struct ath12k_base {
+@@ -1178,6 +1178,10 @@ struct ath12k_base {
  	struct rhashtable *rhead_sta_addr;
  	struct rhashtable_params rhash_sta_addr_param;
  
@@ -30,11 +28,9 @@ index e0411e9..a0e4a51 100644
  	/* must be last */
  	u8 drv_priv[] __aligned(sizeof(void *));
  };
-diff --git a/drivers/net/wireless/ath/ath12k/mac.c b/drivers/net/wireless/ath/ath12k/mac.c
-index e4b7fcc..10a588e 100644
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -15423,6 +15423,8 @@ static int __ath12k_mac_mlo_setup(struct ath12k *ar)
+@@ -15376,6 +15376,8 @@ static int __ath12k_mac_mlo_setup(struct
  	struct ath12k_base *partner_ab, *ab = ar->ab;
  	struct ath12k_hw_group *ag = ab->ag;
  	struct wmi_mlo_setup_arg mlo = {};
@@ -43,7 +39,7 @@ index e4b7fcc..10a588e 100644
  	struct ath12k_pdev *pdev;
  	unsigned long time_left;
  	int i, j, ret;
-@@ -15434,6 +15436,10 @@ static int __ath12k_mac_mlo_setup(struct ath12k *ar)
+@@ -15387,6 +15389,10 @@ static int __ath12k_mac_mlo_setup(struct
  	for (i = 0; i < ag->num_devices; i++) {
  		partner_ab = ag->ab[i];
  
@@ -54,7 +50,7 @@ index e4b7fcc..10a588e 100644
  		for (j = 0; j < partner_ab->num_radios; j++) {
  			pdev = &partner_ab->pdevs[j];
  
-@@ -15455,9 +15461,13 @@ static int __ath12k_mac_mlo_setup(struct ath12k *ar)
+@@ -15408,9 +15414,13 @@ static int __ath12k_mac_mlo_setup(struct
  	mlo.group_id = cpu_to_le32(ag->id);
  	mlo.partner_link_id = partner_link_id;
  	mlo.num_partner_links = num_link;
@@ -69,11 +65,9 @@ index e4b7fcc..10a588e 100644
  
  	ret = ath12k_wmi_mlo_setup(ar, &mlo);
  	if (ret) {
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.c b/drivers/net/wireless/ath/ath12k/wmi.c
-index 7c6fc6d..3b19958 100644
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -7134,6 +7134,20 @@ static int ath12k_wmi_rdy_parse(struct ath12k_base *ab, u16 tag, u16 len,
+@@ -7135,6 +7135,20 @@ static int ath12k_wmi_rdy_parse(struct a
  				fixed_param.ready_event_min.mac_addr.addr);
  		ab->pktlog_defs_checksum = le32_to_cpu(fixed_param.pktlog_defs_checksum);
  		ab->wmi_ready = true;
@@ -94,7 +88,7 @@ index 7c6fc6d..3b19958 100644
  		break;
  	case WMI_TAG_ARRAY_FIXED_STRUCT:
  		addr_list = (struct ath12k_wmi_mac_addr_params *)ptr;
-@@ -11703,14 +11717,17 @@ int ath12k_wmi_mlo_setup(struct ath12k *ar, struct wmi_mlo_setup_arg *mlo_params
+@@ -11704,14 +11718,17 @@ int ath12k_wmi_mlo_setup(struct ath12k *
  	struct wmi_mlo_setup_cmd *cmd;
  	struct ath12k_wmi_pdev *wmi = ar->wmi;
  	u32 *partner_links, num_links;
@@ -114,7 +108,7 @@ index 7c6fc6d..3b19958 100644
  
  	skb = ath12k_wmi_alloc_skb(wmi->wmi_ab, buf_len);
  	if (!skb)
-@@ -11718,10 +11735,13 @@ int ath12k_wmi_mlo_setup(struct ath12k *ar, struct wmi_mlo_setup_arg *mlo_params
+@@ -11719,10 +11736,13 @@ int ath12k_wmi_mlo_setup(struct ath12k *
  
  	cmd = (struct wmi_mlo_setup_cmd *)skb->data;
  	cmd->tlv_header = ath12k_wmi_tlv_cmd_hdr(WMI_TAG_MLO_SETUP_CMD,
@@ -130,8 +124,6 @@ index 7c6fc6d..3b19958 100644
  
  	tlv = ptr;
  	tlv->header = ath12k_wmi_tlv_hdr(WMI_TAG_ARRAY_UINT32, arg_len);
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.h b/drivers/net/wireless/ath/ath12k/wmi.h
-index 3a10c90..e97b3b5 100644
 --- a/drivers/net/wireless/ath/ath12k/wmi.h
 +++ b/drivers/net/wireless/ath/ath12k/wmi.h
 @@ -2903,6 +2903,10 @@ struct wmi_ready_event {
@@ -145,7 +137,7 @@ index 3a10c90..e97b3b5 100644
  } __packed;
  
  struct wmi_service_available_event {
-@@ -5500,12 +5504,15 @@ struct wmi_mlo_setup_cmd {
+@@ -5502,12 +5506,15 @@ struct wmi_mlo_setup_cmd {
  	__le32 tlv_header;
  	__le32 mld_group_id;
  	__le32 pdev_id;

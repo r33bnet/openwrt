@@ -31,11 +31,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wifi7/hw.c | 3 +++
  1 file changed, 3 insertions(+)
 
-diff --git a/drivers/net/wireless/ath/ath12k/wifi7/hw.c b/drivers/net/wireless/ath/ath12k/wifi7/hw.c
-index 4c1119edcaed..d890801d5822 100644
 --- a/drivers/net/wireless/ath/ath12k/wifi7/hw.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/hw.c
-@@ -1032,6 +1032,9 @@ static void ath12k_wifi7_mac_op_tx(struct ieee80211_hw *hw,
+@@ -1043,6 +1043,9 @@ static void ath12k_wifi7_mac_op_tx(struc
  				continue;
  
  			tmp_ar = tmp_arvif->ar;
@@ -45,6 +43,3 @@ index 4c1119edcaed..d890801d5822 100644
  			tmp_dp = ath12k_ab_to_dp(tmp_ar->ab);
  			tmp_dp_pdev = ath12k_dp_to_pdev_dp(tmp_dp,
  							   tmp_ar->pdev_idx);
--- 
-2.53.0
-
