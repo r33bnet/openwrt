@@ -26,11 +26,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  .../wireless/ath/ath12k/wifi7/hal_wcn7850.c   | 11 +++++++-
  5 files changed, 39 insertions(+), 15 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/hal.c b/drivers/net/wireless/ath/ath12k/hal.c
-index f03817b2fbc5..d940f83cd92f 100644
 --- a/drivers/net/wireless/ath/ath12k/hal.c
 +++ b/drivers/net/wireless/ath/ath12k/hal.c
-@@ -846,26 +846,32 @@ void *ath12k_hal_encode_tlv32_hdr(void *tlv, u64 tag, u64 len)
+@@ -846,26 +846,32 @@ void *ath12k_hal_encode_tlv32_hdr(void *
  }
  EXPORT_SYMBOL(ath12k_hal_encode_tlv32_hdr);
  
@@ -73,11 +71,9 @@ index f03817b2fbc5..d940f83cd92f 100644
 +	return tlv32->value;
  }
  EXPORT_SYMBOL(ath12k_hal_decode_tlv32_hdr);
-diff --git a/drivers/net/wireless/ath/ath12k/hal.h b/drivers/net/wireless/ath/ath12k/hal.h
-index 3ee49d93e24a..d141c516c97f 100644
 --- a/drivers/net/wireless/ath/ath12k/hal.h
 +++ b/drivers/net/wireless/ath/ath12k/hal.h
-@@ -1553,6 +1553,6 @@ void ath12k_hal_rx_reo_ent_buf_paddr_get(struct ath12k_hal *hal, void *rx_desc,
+@@ -1553,6 +1553,6 @@ void ath12k_hal_rx_reo_ent_buf_paddr_get
  					 u8 *rbm, u32 *msdu_cnt);
  void *ath12k_hal_encode_tlv64_hdr(void *tlv, u64 tag, u64 len);
  void *ath12k_hal_encode_tlv32_hdr(void *tlv, u64 tag, u64 len);
@@ -86,11 +82,9 @@ index 3ee49d93e24a..d141c516c97f 100644
 +void *ath12k_hal_decode_tlv64_hdr(void *tlv, u16 *tag, u16 *len, u16 *usrid);
 +void *ath12k_hal_decode_tlv32_hdr(void *tlv, u16 *tag, u16 *len, u16 *usrid);
  #endif
-diff --git a/drivers/net/wireless/ath/ath12k/wifi7/hal_qcc2072.c b/drivers/net/wireless/ath/ath12k/wifi7/hal_qcc2072.c
-index 8cebb229ebed..6383d6965625 100644
 --- a/drivers/net/wireless/ath/ath12k/wifi7/hal_qcc2072.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/hal_qcc2072.c
-@@ -455,7 +455,7 @@ static u16 ath12k_hal_reo_status_dec_tlv_hdr_qcc2072(void *tlv, void **desc)
+@@ -455,7 +455,7 @@ static u16 ath12k_hal_reo_status_dec_tlv
  	struct hal_reo_get_queue_stats_status_qcc2072 *status_tlv;
  	u16 tag;
  
@@ -99,11 +93,9 @@ index 8cebb229ebed..6383d6965625 100644
  	/*
  	 * actual desc of REO status entry starts after tlv32_padding,
  	 * see hal_reo_get_queue_stats_status_qcc2072
-diff --git a/drivers/net/wireless/ath/ath12k/wifi7/hal_qcn9274.c b/drivers/net/wireless/ath/ath12k/wifi7/hal_qcn9274.c
-index 9d5180ef83b4..156a861e021d 100644
 --- a/drivers/net/wireless/ath/ath12k/wifi7/hal_qcn9274.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/hal_qcn9274.c
-@@ -950,6 +950,15 @@ void ath12k_hal_extract_rx_desc_data_qcn9274(struct hal_rx_desc_data *rx_desc_da
+@@ -950,6 +950,15 @@ void ath12k_hal_extract_rx_desc_data_qcn
  	rx_desc_data->err_bitmap = ath12k_hal_rx_h_mpdu_err_qcn9274(rx_desc);
  }
  
@@ -126,11 +118,9 @@ index 9d5180ef83b4..156a861e021d 100644
 -	.reo_status_dec_tlv_hdr = ath12k_hal_decode_tlv64_hdr,
 +	.reo_status_dec_tlv_hdr = ath12k_hal_reo_status_dec_tlv_hdr_qcn9274,
  };
-diff --git a/drivers/net/wireless/ath/ath12k/wifi7/hal_wcn7850.c b/drivers/net/wireless/ath/ath12k/wifi7/hal_wcn7850.c
-index efbbc1cbd3e4..1ae4ff9b9448 100644
 --- a/drivers/net/wireless/ath/ath12k/wifi7/hal_wcn7850.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/hal_wcn7850.c
-@@ -756,6 +756,15 @@ int ath12k_hal_srng_create_config_wcn7850(struct ath12k_hal *hal)
+@@ -756,6 +756,15 @@ int ath12k_hal_srng_create_config_wcn785
  	return 0;
  }
  
@@ -153,6 +143,3 @@ index efbbc1cbd3e4..1ae4ff9b9448 100644
 -	.reo_status_dec_tlv_hdr = ath12k_hal_decode_tlv64_hdr,
 +	.reo_status_dec_tlv_hdr = ath12k_hal_reo_status_dec_tlv_hdr_wcn7850,
  };
--- 
-2.53.0
-

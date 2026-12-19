@@ -22,11 +22,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wmi.c | 8 ++++----
  1 file changed, 4 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.c b/drivers/net/wireless/ath/ath12k/wmi.c
-index 0178ab169754..2b707ffc1a20 100644
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -10298,12 +10298,12 @@ static void ath12k_wmi_op_rx(struct ath12k_base *ab, struct sk_buff *skb)
+@@ -10267,12 +10267,12 @@ static void ath12k_wmi_op_rx(struct ath1
  	struct wmi_cmd_hdr *cmd_hdr;
  	enum wmi_tlv_event_id id;
  
@@ -43,6 +41,3 @@ index 0178ab169754..2b707ffc1a20 100644
  	switch (id) {
  		/* Process all the WMI events here */
  	case WMI_SERVICE_READY_EVENTID:
--- 
-2.53.0
-

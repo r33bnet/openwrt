@@ -24,11 +24,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wmi.c | 4 ++--
  1 file changed, 2 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.c b/drivers/net/wireless/ath/ath12k/wmi.c
-index 614e02dbb6f9..f16ec3d21242 100644
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -2798,8 +2798,8 @@ int ath12k_wmi_send_scan_start_cmd(struct ath12k *ar,
+@@ -2805,8 +2805,8 @@ int ath12k_wmi_send_scan_start_cmd(struc
  		for (i = 0; i < arg->num_hint_bssid; ++i) {
  			hint_bssid->freq_flags =
  				arg->hint_bssid[i].freq_flags;
@@ -39,6 +37,3 @@ index 614e02dbb6f9..f16ec3d21242 100644
  			hint_bssid++;
  		}
  	}
--- 
-2.53.0
-

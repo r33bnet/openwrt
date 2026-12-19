@@ -38,11 +38,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wmi.c | 11 +++++++++--
  1 file changed, 9 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.c b/drivers/net/wireless/ath/ath12k/wmi.c
-index 7a8a0698b9d3..a63bbda0219c 100644
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -6975,6 +6975,14 @@ static int ath12k_reg_chan_list_event(struct ath12k_base *ab, struct sk_buff *sk
+@@ -6973,6 +6973,14 @@ static int ath12k_reg_chan_list_event(st
  		goto mem_free;
  	}
  
@@ -57,7 +55,7 @@ index 7a8a0698b9d3..a63bbda0219c 100644
  	ret = ath12k_reg_validate_reg_info(ab, reg_info);
  	if (ret == ATH12K_REG_STATUS_FALLBACK) {
  		ath12k_warn(ab, "failed to validate reg info %d\n", ret);
-@@ -6991,7 +6999,6 @@ static int ath12k_reg_chan_list_event(struct ath12k_base *ab, struct sk_buff *sk
+@@ -6989,7 +6997,6 @@ static int ath12k_reg_chan_list_event(st
  	}
  
  	/* free old reg_info if it exist */
@@ -65,7 +63,7 @@ index 7a8a0698b9d3..a63bbda0219c 100644
  	if (ab->reg_info[pdev_idx]) {
  		ath12k_reg_reset_reg_info(ab->reg_info[pdev_idx]);
  		kfree(ab->reg_info[pdev_idx]);
-@@ -7030,7 +7037,7 @@ fallback:
+@@ -7028,7 +7035,7 @@ fallback:
  
  out:
  	/* In some error cases, even a valid pdev_idx might not be available */
@@ -74,6 +72,3 @@ index 7a8a0698b9d3..a63bbda0219c 100644
  		ar = ab->pdevs[pdev_idx].ar;
  
  	/* During the boot-time update, 'ar' might not be allocated,
--- 
-2.53.0
-

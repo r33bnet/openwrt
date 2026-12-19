@@ -87,5 +87,3 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  struct wmi_peer_reorder_queue_setup_cmd {
  	__le32 tlv_header;
  	__le32 vdev_id;
--- 
-2.51.0

@@ -22,11 +22,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c | 4 ++--
  1 file changed, 2 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c b/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c
-index 06ca96c3cc7e..c84c42a3d377 100644
 --- a/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/dp_mon.c
-@@ -3005,9 +3005,9 @@ ath12k_wifi7_dp_mon_parse_rx_dest(struct ath12k_pdev_dp *dp_pdev,
+@@ -3005,9 +3005,9 @@ ath12k_wifi7_dp_mon_parse_rx_dest(struct
  
  		tlv = PTR_ALIGN(tlv + tlv_len + tlv_hdr_len, tlv_hdr_len);
  
@@ -38,6 +36,3 @@ index 06ca96c3cc7e..c84c42a3d377 100644
  	} while ((hal_status == HAL_RX_MON_STATUS_PPDU_NOT_DONE) ||
  		 (hal_status == HAL_RX_MON_STATUS_BUF_ADDR) ||
  		 (hal_status == HAL_RX_MON_STATUS_MPDU_START) ||
--- 
-2.53.0
-

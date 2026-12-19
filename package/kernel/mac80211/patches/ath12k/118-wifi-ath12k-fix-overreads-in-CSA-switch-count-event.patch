@@ -30,11 +30,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wmi.c | 16 ++++++++++++++++
  1 file changed, 16 insertions(+)
 
-diff --git a/drivers/net/wireless/ath/ath12k/wmi.c b/drivers/net/wireless/ath/ath12k/wmi.c
-index 2b707ffc1a20..c2833d1e95d3 100644
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -207,6 +207,8 @@ static const struct ath12k_wmi_tlv_policy ath12k_wmi_tlv_policies[] = {
+@@ -207,6 +207,8 @@ static const struct ath12k_wmi_tlv_polic
  		.min_len = sizeof(struct wmi_per_chain_rssi_stat_params) },
  	[WMI_TAG_OBSS_COLOR_COLLISION_EVT] = {
  		.min_len = sizeof(struct wmi_obss_color_collision_event) },
@@ -43,7 +41,7 @@ index 2b707ffc1a20..c2833d1e95d3 100644
  };
  
  __le32 ath12k_wmi_tlv_hdr(u32 cmd, u32 len)
-@@ -374,6 +376,13 @@ ath12k_wmi_tlv_parse(struct ath12k_base *ab, struct sk_buff *skb)
+@@ -374,6 +376,13 @@ ath12k_wmi_tlv_parse(struct ath12k_base
  	return tb;
  }
  
@@ -57,7 +55,7 @@ index 2b707ffc1a20..c2833d1e95d3 100644
  static int ath12k_wmi_cmd_send_nowait(struct ath12k_wmi_pdev *wmi, struct sk_buff *skb,
  				      u32 cmd_id)
  {
-@@ -9075,12 +9084,19 @@ ath12k_wmi_process_csa_switch_count_event(struct ath12k_base *ab,
+@@ -9044,12 +9053,19 @@ ath12k_wmi_process_csa_switch_count_even
  					  const u32 *vdev_ids)
  {
  	u32 current_switch_count = le32_to_cpu(ev->current_switch_count);
@@ -77,6 +75,3 @@ index 2b707ffc1a20..c2833d1e95d3 100644
  	rcu_read_lock();
  	for (i = 0; i < num_vdevs; i++) {
  		arvif = ath12k_mac_get_arvif_by_vdev_id(ab, vdev_ids[i]);
--- 
-2.53.0
-

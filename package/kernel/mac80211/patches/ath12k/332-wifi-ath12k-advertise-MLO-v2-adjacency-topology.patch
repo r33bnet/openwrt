@@ -40,7 +40,8 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  #define QMI_WLANFW_HOST_CAP_REQ_V01			0x0034
  #define QMI_WLANFW_HOST_CAP_RESP_MSG_V01_MAX_LEN	7
  #define QMI_WLFW_HOST_CAP_RESP_V01			0x0034
-@@ -195,6 +195,8 @@ enum qmi_wlanfw_host_build_type {
+@@ -194,7 +194,9 @@ enum qmi_wlanfw_host_build_type {
+ };
  
  #define QMI_WLFW_MAX_NUM_MLO_CHIPS_V01 3
 +#define QMI_WLFW_MAX_NUM_MLO_CHIPS_V2_V01 4
@@ -49,7 +50,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
  struct wlfw_host_mlo_chip_info_s_v01 {
  	u8 chip_id;
-@@ -203,6 +204,12 @@ struct wlfw_host_mlo_chip_info_s_v01 {
+@@ -203,6 +205,12 @@ struct wlfw_host_mlo_chip_info_s_v01 {
  	u8 valid_mlo_link_id[QMI_WLFW_MAX_NUM_MLO_LINKS_PER_CHIP_V01];
  };
  
@@ -62,7 +63,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  enum ath12k_qmi_cnss_feature {
  	CNSS_FEATURE_MIN_ENUM_VAL_V01 = INT_MIN,
  	CNSS_QDSS_CFG_MISS_V01 = 3,
-@@ -260,6 +267,9 @@ struct qmi_wlanfw_host_cap_req_msg_v01 {
+@@ -260,6 +268,9 @@ struct qmi_wlanfw_host_cap_req_msg_v01 {
  	u8 mlo_num_chips;
  	u8 mlo_chip_info_valid;
  	struct wlfw_host_mlo_chip_info_s_v01 mlo_chip_info[QMI_WLFW_MAX_NUM_MLO_CHIPS_V01];
@@ -118,11 +119,10 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  static const struct qmi_elem_info qmi_wlanfw_host_cap_req_msg_v01_ei[] = {
  	{
  		.data_type	= QMI_OPT_FLAG,
-@@ -506,6 +543,25 @@ static const struct qmi_elem_info qmi_wl
- 		.offset		= offsetof(struct qmi_wlanfw_host_cap_req_msg_v01,
+@@ -507,6 +544,25 @@ static const struct qmi_elem_info qmi_wl
  					   feature_list),
  	},
-+	{
+ 	{
 +		.data_type	= QMI_OPT_FLAG,
 +		.elem_len	= 1,
 +		.elem_size	= sizeof(u8),
@@ -141,9 +141,10 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 +					   mlo_chip_info_v2),
 +		.ei_array	= wlfw_host_mlo_chip_info_s_v02_ei,
 +	},
- 	{
++	{
  		.data_type	= QMI_EOTI,
  		.array_type	= NO_ARRAY,
+ 		.tlv_type	= QMI_COMMON_TLV_TYPE,
 @@ -2086,12 +2142,85 @@ static void ath12k_host_cap_hw_link_id_i
  	ag->hw_link_id_init_done = true;
  }
@@ -247,7 +248,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	req->mlo_capable_valid = 1;
  	req->mlo_capable = 1;
  	req->mlo_chip_id_valid = 1;
-@@ -2137,36 +2275,57 @@ static int ath12k_host_cap_parse_mlo(str
+@@ -2137,47 +2275,67 @@ static int ath12k_host_cap_parse_mlo(str
  		ath12k_host_cap_hw_link_id_init(ag);
  
  	for (i = 0; i < ag->num_devices; i++) {
@@ -316,7 +317,6 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
  	mutex_unlock(&ag->mutex);
  
-@@ -2173,11 +2332,10 @@ static int ath12k_host_cap_parse_mlo(str
  	return 0;
  
  device_cleanup:
@@ -332,5 +332,3 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
  	req->mlo_num_chips = 0;
  	req->mlo_num_chips_valid = 0;
--- 
-2.51.0

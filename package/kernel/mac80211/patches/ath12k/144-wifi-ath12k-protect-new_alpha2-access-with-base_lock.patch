@@ -22,11 +22,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/mac.c | 11 +++++++++--
  1 file changed, 9 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/mac.c b/drivers/net/wireless/ath/ath12k/mac.c
-index 7a07e6a81823..e48a31703639 100644
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -15004,11 +15004,17 @@ static int ath12k_mac_hw_register(struct ath12k_hw *ah)
+@@ -15089,11 +15089,17 @@ static int ath12k_mac_hw_register(struct
  			goto err_unregister_hw;
  		}
  
@@ -46,7 +44,7 @@ index 7a07e6a81823..e48a31703639 100644
  
  			reinit_completion(&ar->regd_update_completed);
  
-@@ -15019,6 +15025,7 @@ static int ath12k_mac_hw_register(struct ath12k_hw *ah)
+@@ -15104,6 +15110,7 @@ static int ath12k_mac_hw_register(struct
  					    ret);
  		}
  
@@ -54,6 +52,3 @@ index 7a07e6a81823..e48a31703639 100644
  		ath12k_fw_stats_init(ar);
  		ath12k_debugfs_register(ar);
  	}
--- 
-2.53.0
-

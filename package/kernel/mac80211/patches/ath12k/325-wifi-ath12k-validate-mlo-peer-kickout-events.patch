@@ -31,7 +31,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 ---
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -7574,9 +7574,24 @@ static void ath12k_peer_sta_kickout_even
+@@ -7612,9 +7612,24 @@ static void ath12k_peer_sta_kickout_even
  	struct wmi_peer_sta_kickout_arg arg = {};
  	struct ath12k_link_vif *arvif;
  	struct ieee80211_sta *sta;
@@ -57,7 +57,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
  	if (ath12k_pull_peer_sta_kickout_ev(ab, skb, &arg) != 0) {
  		ath12k_warn(ab, "failed to extract peer sta kickout event");
-@@ -7585,6 +7600,51 @@ static void ath12k_peer_sta_kickout_even
+@@ -7623,6 +7638,51 @@ static void ath12k_peer_sta_kickout_even
  
  	rcu_read_lock();
  
@@ -109,13 +109,10 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	spin_lock_bh(&ab->base_lock);
  
  	arsta = ath12k_link_sta_find_by_addr(ab, arg.mac_addr);
-@@ -7606,9 +7666,51 @@ static void ath12k_peer_sta_kickout_even
+@@ -7644,9 +7704,51 @@ static void ath12k_peer_sta_kickout_even
  	ahsta = arsta->ahsta;
  	sta = ath12k_ahsta_to_sta(ahsta);
  
--	ath12k_dbg(ab, ATH12K_DBG_WMI,
--		   "peer sta kickout event %pM reason: %d rssi: %d\n",
--		   arg.mac_addr, arg.reason, arg.rssi);
 +	if (sta->mlo) {
 +		if (arsta->link_id >= IEEE80211_MLD_MAX_NUM_LINKS ||
 +		    !(sta->valid_links & BIT(arsta->link_id)) ||
@@ -152,7 +149,9 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 +		goto exit;
 +	}
 +
-+	ath12k_dbg(ab, ATH12K_DBG_WMI,
+ 	ath12k_dbg(ab, ATH12K_DBG_WMI,
+-		   "peer sta kickout event %pM reason: %d rssi: %d\n",
+-		   arg.mac_addr, arg.reason, arg.rssi);
 +		    "accepted peer sta kickout %pM mlo %d link %u assoc-link %d reason %d fw rssi %d dp valid %d peer %d ml %u vdev %d pdev %u hw-link %u link %u mlo %d primary %d authorized %d assoc-status %u rssi-raw %u signal %d avg %d retries-total %u failed-total %u tx-duration-us %llu rate flags 0x%x mcs %u nss %u bw %u\n",
 +		    arg.mac_addr, sta->mlo, arsta->link_id,
 +		    arsta->is_assoc_link, arg.reason, (s32)arg.rssi,

@@ -29,7 +29,7 @@ missing.
 ---
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -8745,10 +8745,21 @@
+@@ -8745,10 +8745,21 @@ static int ath12k_wmi_tlv_rssi_chain_par
  		return -EPROTO;
  	}
  
@@ -54,7 +54,7 @@ missing.
  	}
  
  	ath12k_dbg(ab, ATH12K_DBG_WMI,
-@@ -8758,10 +8769,12 @@
+@@ -8758,10 +8769,12 @@ static int ath12k_wmi_tlv_rssi_chain_par
  	guard(spinlock_bh)(&ab->base_lock);
  	arsta = ath12k_link_sta_find_by_addr(ab, arvif->bssid);
  	if (!arsta) {

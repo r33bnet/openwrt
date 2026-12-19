@@ -23,9 +23,10 @@ Signed-off-by: Pardeep Kaur <pardeep.kaur@oss.qualcomm.com>
 
 --- a/drivers/net/wireless/ath/ath12k/wifi7/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/dp_tx.c
-@@ -520,6 +520,9 @@ ath12k_dp_tx_process_htt_tx_complete(str
+@@ -582,7 +582,10 @@ ath12k_dp_tx_process_htt_tx_complete(str
+ 
  	wbm_status = le32_get_bits(status_desc->info0,
-				   HTT_TX_WBM_COMP_INFO0_STATUS);
+ 				   HTT_TX_WBM_COMP_INFO0_STATUS);
 -	dp->device_stats.fw_tx_status[wbm_status]++;
 +	if (likely(wbm_status < MAX_FW_TX_STATUS))
 +		dp->device_stats.fw_tx_status[wbm_status]++;
@@ -34,7 +35,7 @@ Signed-off-by: Pardeep Kaur <pardeep.kaur@oss.qualcomm.com>
  
  	switch (wbm_status) {
  	case HAL_WBM_REL_HTT_TX_COMP_STATUS_OK:
-@@ -923,11 +926,17 @@ void ath12k_wifi7_dp_tx_completion_handl
+@@ -984,11 +987,17 @@ void ath12k_wifi7_dp_tx_completion_handl
  		/* Find the HAL_WBM_RELEASE_INFO0_REL_SRC_MODULE value */
  		buf_rel_source = le32_get_bits(tx_status->info0,
  					       HAL_WBM_RELEASE_INFO0_REL_SRC_MODULE);
@@ -54,5 +55,3 @@ Signed-off-by: Pardeep Kaur <pardeep.kaur@oss.qualcomm.com>
  
  		/* Release descriptor as soon as extracting necessary info
  		 * to reduce contention
--- 
-2.34.1

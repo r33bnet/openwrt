@@ -29,7 +29,7 @@ is not restored until it changes.
 ---
 --- a/drivers/net/wireless/ath/ath12k/reg.c
 +++ b/drivers/net/wireless/ath/ath12k/reg.c
-@@ -92,9 +92,27 @@
+@@ -92,9 +92,27 @@ ath12k_reg_notifier(struct wiphy *wiphy,
  		return;
  	}
  
@@ -59,7 +59,7 @@ is not restored until it changes.
  	}
  
  	/* Allow fresh updates to wiphy regd */
-@@ -115,6 +133,7 @@
+@@ -115,6 +133,7 @@ ath12k_reg_notifier(struct wiphy *wiphy,
  			arg.flags = ALPHA_IS_SET;
  			memcpy(&arg.cc_info.alpha2, request->alpha2, 2);
  			arg.cc_info.alpha2[2] = 0;

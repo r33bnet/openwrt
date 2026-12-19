@@ -32,11 +32,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/dp_mon.c | 54 +-----------------------
  1 file changed, 1 insertion(+), 53 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/dp_mon.c b/drivers/net/wireless/ath/ath12k/dp_mon.c
-index cfcfa93eeb44..7d5be77b081f 100644
 --- a/drivers/net/wireless/ath/ath12k/dp_mon.c
 +++ b/drivers/net/wireless/ath/ath12k/dp_mon.c
-@@ -495,8 +495,6 @@ void ath12k_dp_mon_rx_deliver_msdu(struct ath12k_pdev_dp *dp_pdev,
+@@ -495,8 +495,6 @@ void ath12k_dp_mon_rx_deliver_msdu(struc
  				   struct sk_buff *msdu,
  				   struct ieee80211_rx_status *status)
  {
@@ -45,7 +43,7 @@ index cfcfa93eeb44..7d5be77b081f 100644
  	static const struct ieee80211_radiotap_he known = {
  		.data1 = cpu_to_le16(IEEE80211_RADIOTAP_HE_DATA1_DATA_MCS_KNOWN |
  				     IEEE80211_RADIOTAP_HE_DATA1_BW_RU_ALLOC_KNOWN),
-@@ -504,13 +502,6 @@ void ath12k_dp_mon_rx_deliver_msdu(struct ath12k_pdev_dp *dp_pdev,
+@@ -504,13 +502,6 @@ void ath12k_dp_mon_rx_deliver_msdu(struc
  	};
  	struct ieee80211_rx_status *rx_status;
  	struct ieee80211_radiotap_he *he = NULL;
@@ -59,7 +57,7 @@ index cfcfa93eeb44..7d5be77b081f 100644
  
  	status->link_valid = 0;
  
-@@ -521,53 +512,10 @@ void ath12k_dp_mon_rx_deliver_msdu(struct ath12k_pdev_dp *dp_pdev,
+@@ -521,53 +512,10 @@ void ath12k_dp_mon_rx_deliver_msdu(struc
  		status->flag |= RX_FLAG_RADIOTAP_HE;
  	}
  
@@ -114,6 +112,3 @@ index cfcfa93eeb44..7d5be77b081f 100644
  }
  EXPORT_SYMBOL(ath12k_dp_mon_rx_deliver_msdu);
  
--- 
-2.53.0
-

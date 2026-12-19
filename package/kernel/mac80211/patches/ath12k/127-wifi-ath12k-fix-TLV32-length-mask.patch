@@ -22,11 +22,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/hal.h | 5 +----
  2 files changed, 5 insertions(+), 8 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/hal.c b/drivers/net/wireless/ath/ath12k/hal.c
-index a164563fff28..f03817b2fbc5 100644
 --- a/drivers/net/wireless/ath/ath12k/hal.c
 +++ b/drivers/net/wireless/ath/ath12k/hal.c
-@@ -828,8 +828,8 @@ void *ath12k_hal_encode_tlv64_hdr(void *tlv, u64 tag, u64 len)
+@@ -828,8 +828,8 @@ void *ath12k_hal_encode_tlv64_hdr(void *
  {
  	struct hal_tlv_64_hdr *tlv64 = tlv;
  
@@ -37,7 +35,7 @@ index a164563fff28..f03817b2fbc5 100644
  
  	return tlv64->value;
  }
-@@ -851,7 +851,7 @@ u16 ath12k_hal_decode_tlv64_hdr(void *tlv, void **desc)
+@@ -851,7 +851,7 @@ u16 ath12k_hal_decode_tlv64_hdr(void *tl
  	struct hal_tlv_64_hdr *tlv64 = tlv;
  	u16 tag;
  
@@ -46,7 +44,7 @@ index a164563fff28..f03817b2fbc5 100644
  	*desc = tlv64->value;
  
  	return tag;
-@@ -863,7 +863,7 @@ u16 ath12k_hal_decode_tlv32_hdr(void *tlv, void **desc)
+@@ -863,7 +863,7 @@ u16 ath12k_hal_decode_tlv32_hdr(void *tl
  	struct hal_tlv_hdr *tlv32 = tlv;
  	u16 tag;
  
@@ -55,8 +53,6 @@ index a164563fff28..f03817b2fbc5 100644
  	*desc = tlv32->value;
  
  	return tag;
-diff --git a/drivers/net/wireless/ath/ath12k/hal.h b/drivers/net/wireless/ath/ath12k/hal.h
-index 21c551d8b248..3ee49d93e24a 100644
 --- a/drivers/net/wireless/ath/ath12k/hal.h
 +++ b/drivers/net/wireless/ath/ath12k/hal.h
 @@ -1444,7 +1444,7 @@ struct hal_ops {
@@ -78,6 +74,3 @@ index 21c551d8b248..3ee49d93e24a 100644
  dma_addr_t ath12k_hal_srng_get_tp_addr(struct ath12k_base *ab,
  				       struct hal_srng *srng);
  dma_addr_t ath12k_hal_srng_get_hp_addr(struct ath12k_base *ab,
--- 
-2.53.0
-

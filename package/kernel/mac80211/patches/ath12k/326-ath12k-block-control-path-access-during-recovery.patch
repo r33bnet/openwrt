@@ -29,7 +29,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
 
 --- a/drivers/net/wireless/ath/ath12k/core.c
 +++ b/drivers/net/wireless/ath/ath12k/core.c
-@@ -1408,9 +1408,14 @@
+@@ -1388,9 +1388,14 @@ int ath12k_core_qmi_firmware_ready(struc
  	mutex_lock(&ag->mutex);
  	mutex_lock(&ab->core_lock);
  
@@ -44,7 +44,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  		goto err_deinit;
  	}
  
-@@ -1480,8 +1485,6 @@
+@@ -1460,8 +1465,6 @@ static int ath12k_core_reconfigure_on_cr
  	if (ret)
  		return ret;
  
@@ -55,7 +55,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  		goto err_hal_srng_deinit;
 --- a/drivers/net/wireless/ath/ath12k/wmi.c
 +++ b/drivers/net/wireless/ath/ath12k/wmi.c
-@@ -391,6 +391,9 @@
+@@ -391,6 +391,9 @@ static int ath12k_wmi_cmd_send_nowait(st
  	struct wmi_cmd_hdr *cmd_hdr;
  	int ret;
  
@@ -67,7 +67,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
 --- a/drivers/net/wireless/ath/ath12k/ce.c
 +++ b/drivers/net/wireless/ath/ath12k/ce.c
-@@ -416,7 +416,13 @@
+@@ -416,7 +416,13 @@ void ath12k_ce_per_engine_service(struct
  
  void ath12k_ce_poll_send_completed(struct ath12k_base *ab, u8 pipe_id)
  {
@@ -82,7 +82,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  
  	if ((pipe->attr_flags & CE_ATTR_DIS_INTR) && pipe->send_cb)
  		pipe->send_cb(pipe);
-@@ -425,7 +431,7 @@
+@@ -425,7 +431,7 @@ void ath12k_ce_poll_send_completed(struc
  int ath12k_ce_send(struct ath12k_base *ab, struct sk_buff *skb, u8 pipe_id,
  		   u16 transfer_id)
  {
@@ -91,7 +91,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	struct hal_ce_srng_src_desc *desc;
  	struct hal_srng *srng;
  	unsigned int write_index, sw_index;
-@@ -434,12 +440,25 @@
+@@ -434,12 +440,25 @@ int ath12k_ce_send(struct ath12k_base *a
  	u8 byte_swap_data = 0;
  	int num_used;
  
@@ -117,7 +117,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  		write_index = pipe->src_ring->write_index;
  
  		sw_index = pipe->src_ring->sw_index;
-@@ -461,6 +480,12 @@
+@@ -461,6 +480,12 @@ int ath12k_ce_send(struct ath12k_base *a
  
  	spin_lock_bh(&ab->ce.ce_lock);
  
@@ -130,7 +130,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	write_index = pipe->src_ring->write_index;
  	nentries_mask = pipe->src_ring->nentries_mask;
  
-@@ -498,6 +523,7 @@
+@@ -498,6 +523,7 @@ int ath12k_ce_send(struct ath12k_base *a
  unlock:
  	spin_unlock_bh(&srng->lock);
  
@@ -140,7 +140,7 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	return ret;
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -13794,11 +13794,17 @@
+@@ -13799,11 +13799,17 @@ static void
  ath12k_mac_update_bss_chan_survey(struct ath12k *ar,
  				  struct ieee80211_channel *channel)
  {
@@ -158,5 +158,3 @@ Signed-off-by: JiaY-shi <shi05275@163.com>
  	if (!test_bit(WMI_TLV_SERVICE_BSS_CHANNEL_INFO_64, ar->ab->wmi_ab.svc_map) ||
  	    ar->rx_channel != channel)
  		return;
--- 
-2.51.0

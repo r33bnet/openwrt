@@ -48,19 +48,17 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/dp.h   | 3 ++-
  4 files changed, 6 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/core.c b/drivers/net/wireless/ath/ath12k/core.c
-index d023c646478f..cb4ca93f625c 100644
 --- a/drivers/net/wireless/ath/ath12k/core.c
 +++ b/drivers/net/wireless/ath/ath12k/core.c
-@@ -53,6 +53,7 @@ ath12k_mem_profile_based_param ath12k_mem_profile_based_param[] = {
-			.rxdma_monitor_dst_ring_size = 8092,
+@@ -52,6 +52,7 @@ ath12k_mem_profile_based_param ath12k_me
+ 			.rxdma_monitor_dst_ring_size = 8092,
  			.num_pool_tx_desc = 32768,
  			.rx_desc_count = 12288,
 +			.rx_release_ring_size = 16384,
  		},
  	},
  [ATH12K_QMI_MEMORY_MODE_LOW_512_M] = {
-@@ -66,6 +67,7 @@ ath12k_mem_profile_based_param ath12k_mem_profile_based_param[] = {
+@@ -65,6 +66,7 @@ ath12k_mem_profile_based_param ath12k_me
  			.rxdma_monitor_dst_ring_size = 512,
  			.num_pool_tx_desc = 16384,
  			.rx_desc_count = 6144,
@@ -68,11 +66,9 @@ index d023c646478f..cb4ca93f625c 100644
  		},
  	},
  };
-diff --git a/drivers/net/wireless/ath/ath12k/core.h b/drivers/net/wireless/ath/ath12k/core.h
-index ecb451d93f45..3bd71bf02afb 100644
 --- a/drivers/net/wireless/ath/ath12k/core.h
 +++ b/drivers/net/wireless/ath/ath12k/core.h
-@@ -931,6 +931,7 @@ struct ath12k_dp_profile_params {
+@@ -938,6 +938,7 @@ struct ath12k_dp_profile_params {
  	u32 rxdma_monitor_dst_ring_size;
  	u32 num_pool_tx_desc;
  	u32 rx_desc_count;
@@ -80,11 +76,9 @@ index ecb451d93f45..3bd71bf02afb 100644
  };
  
  struct ath12k_mem_profile_based_param {
-diff --git a/drivers/net/wireless/ath/ath12k/dp.c b/drivers/net/wireless/ath/ath12k/dp.c
-index fbc0788b37a0..f9b37d75956d 100644
 --- a/drivers/net/wireless/ath/ath12k/dp.c
 +++ b/drivers/net/wireless/ath/ath12k/dp.c
-@@ -487,7 +487,7 @@ static int ath12k_dp_srng_common_setup(struct ath12k_base *ab)
+@@ -487,7 +487,7 @@ static int ath12k_dp_srng_common_setup(s
  
  	ret = ath12k_dp_srng_setup(ab, &dp->rx_rel_ring, HAL_WBM2SW_RELEASE,
  				   HAL_WBM2SW_REL_ERR_RING_NUM, 0,
@@ -93,8 +87,6 @@ index fbc0788b37a0..f9b37d75956d 100644
  	if (ret) {
  		ath12k_warn(ab, "failed to set up rx_rel ring :%d\n", ret);
  		goto err;
-diff --git a/drivers/net/wireless/ath/ath12k/dp.h b/drivers/net/wireless/ath/ath12k/dp.h
-index a94bbc337df4..bef0f2ba0560 100644
 --- a/drivers/net/wireless/ath/ath12k/dp.h
 +++ b/drivers/net/wireless/ath/ath12k/dp.h
 @@ -200,7 +200,8 @@ struct ath12k_pdev_dp {
@@ -107,5 +99,3 @@ index a94bbc337df4..bef0f2ba0560 100644
  #define DP_REO_EXCEPTION_RING_SIZE	128
  #define DP_REO_CMD_RING_SIZE		256
  #define DP_REO_STATUS_RING_SIZE		2048
--- 
-2.53.0

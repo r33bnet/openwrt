@@ -28,11 +28,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/mac.c | 14 +++++++-------
  1 file changed, 7 insertions(+), 7 deletions(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/mac.c b/drivers/net/wireless/ath/ath12k/mac.c
-index 6667019a0049..d7e93a20ca36 100644
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -10118,16 +10118,15 @@ static void ath12k_mac_update_vif_offload(struct ath12k_link_vif *arvif)
+@@ -10181,16 +10181,15 @@ static void ath12k_mac_update_vif_offloa
  	    vif->type != NL80211_IFTYPE_AP)
  		vif->offload_flags &= ~(IEEE80211_OFFLOAD_ENCAP_ENABLED |
  					IEEE80211_OFFLOAD_DECAP_ENABLED |
@@ -54,7 +52,7 @@ index 6667019a0049..d7e93a20ca36 100644
  
  	ret = ath12k_wmi_vdev_set_param_cmd(ar, arvif->vdev_id,
  					    param_id, ahvif->dp_vif.tx_encap_type);
-@@ -10138,7 +10137,8 @@ static void ath12k_mac_update_vif_offload(struct ath12k_link_vif *arvif)
+@@ -10201,7 +10200,8 @@ static void ath12k_mac_update_vif_offloa
  	}
  
  	if (vif->offload_flags & IEEE80211_OFFLOAD_ENCAP_ENABLED)
@@ -64,6 +62,3 @@ index 6667019a0049..d7e93a20ca36 100644
  
  	param_id = WMI_VDEV_PARAM_RX_DECAP_TYPE;
  	if (vif->offload_flags & IEEE80211_OFFLOAD_DECAP_ENABLED)
--- 
-2.53.0
-

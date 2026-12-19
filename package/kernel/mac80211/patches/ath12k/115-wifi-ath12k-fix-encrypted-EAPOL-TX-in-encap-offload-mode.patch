@@ -41,11 +41,9 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/wifi7/dp_tx.c | 64 ++++++++++++++++++-
  3 files changed, 111 insertions(+), 1 deletion(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/dp_tx.c b/drivers/net/wireless/ath/ath12k/dp_tx.c
-index c10da6195c9c..9644f9ef2c74 100644
 --- a/drivers/net/wireless/ath/ath12k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath12k/dp_tx.c
-@@ -82,6 +82,52 @@ enum hal_encrypt_type ath12k_dp_tx_get_encrypt_type(u32 cipher)
+@@ -82,6 +82,52 @@ enum hal_encrypt_type ath12k_dp_tx_get_e
  }
  EXPORT_SYMBOL(ath12k_dp_tx_get_encrypt_type);
  
@@ -98,8 +96,6 @@ index c10da6195c9c..9644f9ef2c74 100644
  void ath12k_dp_tx_release_txbuf(struct ath12k_dp *dp,
  				struct ath12k_tx_desc_info *tx_desc,
  				u8 pool_id)
-diff --git a/drivers/net/wireless/ath/ath12k/dp_tx.h b/drivers/net/wireless/ath/ath12k/dp_tx.h
-index 7cef20540179..1af79af2ada2 100644
 --- a/drivers/net/wireless/ath/ath12k/dp_tx.h
 +++ b/drivers/net/wireless/ath/ath12k/dp_tx.h
 @@ -19,6 +19,8 @@ enum hal_tcl_encap_type
@@ -111,8 +107,6 @@ index 7cef20540179..1af79af2ada2 100644
  void *ath12k_dp_metadata_align_skb(struct sk_buff *skb, u8 tail_len);
  int ath12k_dp_tx_align_payload(struct ath12k_dp *dp, struct sk_buff **pskb);
  void ath12k_dp_tx_release_txbuf(struct ath12k_dp *dp,
-diff --git a/drivers/net/wireless/ath/ath12k/wifi7/dp_tx.c b/drivers/net/wireless/ath/ath12k/wifi7/dp_tx.c
-index d2749de44553..587d58eeccfa 100644
 --- a/drivers/net/wireless/ath/ath12k/wifi7/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath12k/wifi7/dp_tx.c
 @@ -13,6 +13,49 @@
@@ -165,7 +159,7 @@ index d2749de44553..587d58eeccfa 100644
  static void
  ath12k_wifi7_hal_tx_cmd_ext_desc_setup(struct ath12k_base *ab,
  				       struct hal_tx_msdu_ext_desc *tcl_ext_cmd,
-@@ -91,6 +134,7 @@ int ath12k_wifi7_dp_tx(struct ath12k_pdev_dp *dp_pdev, struct ath12k_link_vif *a
+@@ -91,6 +134,7 @@ int ath12k_wifi7_dp_tx(struct ath12k_pde
  	u32 iova_mask = dp->hw_params->iova_mask;
  	bool is_diff_encap = false;
  	bool is_null_frame = false;
@@ -202,6 +196,3 @@ index d2749de44553..587d58eeccfa 100644
  			/* Firmware expects msdu ext descriptor for nwifi/raw packets
  			 * received in ETH mode. Without this, observed tx fail for
  			 * Multicast packets in ETH mode.
--- 
-2.53.0
-

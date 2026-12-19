@@ -17,7 +17,7 @@ Signed-off-by: Ramya Gnanasekar <rgnanase@qti.qualcomm.com>
 
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -4394,9 +4394,9 @@ static void ath12k_mac_unassign_link_vif
+@@ -4311,9 +4311,9 @@ static void ath12k_mac_unassign_link_vif
  
  	lockdep_assert_wiphy(ah->hw->wiphy);
  
@@ -28,5 +28,3 @@ Signed-off-by: Ramya Gnanasekar <rgnanase@qti.qualcomm.com>
  
  	if (arvif != &ahvif->deflink)
  		kfree(arvif);
--- 
-2.51.0

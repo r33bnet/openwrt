@@ -42,8 +42,6 @@ Signed-off-by: Jeff Johnson <jeff.johnson@oss.qualcomm.com>
  drivers/net/wireless/ath/ath12k/hal.h | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/drivers/net/wireless/ath/ath12k/hal.h b/drivers/net/wireless/ath/ath12k/hal.h
-index ba2c22fb2982..3a874db7968e 100644
 --- a/drivers/net/wireless/ath/ath12k/hal.h
 +++ b/drivers/net/wireless/ath/ath12k/hal.h
 @@ -1024,7 +1024,7 @@ enum hal_wbm_rel_desc_type {
@@ -55,6 +53,3 @@ index ba2c22fb2982..3a874db7968e 100644
  #define HAL_SRNG_INT_TIMER_THRESHOLD_OTHER 256
  
  enum hal_srng_mac_type {
--- 
-2.53.0
-
