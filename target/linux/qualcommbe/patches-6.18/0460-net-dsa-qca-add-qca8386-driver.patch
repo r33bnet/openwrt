@@ -12,7 +12,7 @@ SPNMX57. Here it is used for the Cudy WR11000 (IPQ5322).
 ---
 --- a/drivers/net/dsa/qca/Kconfig
 +++ b/drivers/net/dsa/qca/Kconfig
-@@ -24,3 +24,12 @@
+@@ -24,3 +24,12 @@ config NET_DSA_QCA8K_LEDS_SUPPORT
  	help
  	  This enabled support for LEDs present on the Qualcomm Atheros
  	  QCA8K Ethernet switch chips.
@@ -27,7 +27,7 @@ SPNMX57. Here it is used for the Cudy WR11000 (IPQ5322).
 +	  Ethernet switch, as found on the Linksys SPNMX57 and Cudy WR11000.
 --- a/drivers/net/dsa/qca/Makefile
 +++ b/drivers/net/dsa/qca/Makefile
-@@ -5,3 +5,4 @@
+@@ -5,3 +5,4 @@ qca8k-y 			+= qca8k-common.o qca8k-8xxx.
  ifdef CONFIG_NET_DSA_QCA8K_LEDS_SUPPORT
  qca8k-y				+= qca8k-leds.o
  endif

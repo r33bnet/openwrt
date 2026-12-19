@@ -16,7 +16,7 @@ critical.
 ---
 --- a/drivers/clk/qcom/nsscc-qca8k.c
 +++ b/drivers/clk/qcom/nsscc-qca8k.c
-@@ -91,7 +91,7 @@
+@@ -91,7 +91,7 @@ static struct clk_branch nss_cc_switch_c
  				&nss_cc_switch_core_clk_src.clkr.hw,
  			},
  			.num_parents = 1,
@@ -25,7 +25,7 @@ critical.
  			.ops = &clk_branch2_prepare_ops,
  		},
  	},
-@@ -109,7 +109,7 @@
+@@ -109,7 +109,7 @@ static struct clk_branch nss_cc_apb_brid
  				&nss_cc_switch_core_clk_src.clkr.hw,
  			},
  			.num_parents = 1,
@@ -34,7 +34,7 @@ critical.
  			.ops = &clk_branch2_prepare_ops,
  		},
  	},
-@@ -1591,7 +1591,7 @@
+@@ -1591,7 +1591,7 @@ static struct clk_branch nss_cc_ahb_clk
  				&nss_cc_ahb_clk_src.clkr.hw,
  			},
  			.num_parents = 1,
@@ -43,7 +43,7 @@ critical.
  			.ops = &clk_branch2_prepare_ops,
  		},
  	},
-@@ -1609,7 +1609,7 @@
+@@ -1609,7 +1609,7 @@ static struct clk_branch nss_cc_sec_ctrl
  				&nss_cc_ahb_clk_src.clkr.hw,
  			},
  			.num_parents = 1,
@@ -52,7 +52,7 @@ critical.
  			.ops = &clk_branch2_prepare_ops,
  		},
  	},
-@@ -1627,7 +1627,7 @@
+@@ -1627,7 +1627,7 @@ static struct clk_branch nss_cc_tlmm_clk
  				&nss_cc_ahb_clk_src.clkr.hw,
  			},
  			.num_parents = 1,
@@ -61,7 +61,7 @@ critical.
  			.ops = &clk_branch2_prepare_ops,
  		},
  	},
-@@ -1645,7 +1645,7 @@
+@@ -1645,7 +1645,7 @@ static struct clk_branch nss_cc_tlmm_ahb
  				&nss_cc_ahb_clk_src.clkr.hw,
  			},
  			.num_parents = 1,
@@ -70,7 +70,7 @@ critical.
  			.ops = &clk_branch2_prepare_ops,
  		},
  	},
-@@ -1663,7 +1663,7 @@
+@@ -1663,7 +1663,7 @@ static struct clk_branch nss_cc_cnoc_ahb
  				&nss_cc_ahb_clk_src.clkr.hw,
  			},
  			.num_parents = 1,
@@ -79,7 +79,7 @@ critical.
  			.ops = &clk_branch2_prepare_ops,
  		},
  	},
-@@ -1681,7 +1681,7 @@
+@@ -1681,7 +1681,7 @@ static struct clk_branch nss_cc_mdio_ahb
  				&nss_cc_ahb_clk_src.clkr.hw,
  			},
  			.num_parents = 1,
@@ -88,7 +88,7 @@ critical.
  			.ops = &clk_branch2_prepare_ops,
  		},
  	},
-@@ -1699,7 +1699,7 @@
+@@ -1699,7 +1699,7 @@ static struct clk_branch nss_cc_mdio_mas
  				&nss_cc_ahb_clk_src.clkr.hw,
  			},
  			.num_parents = 1,
