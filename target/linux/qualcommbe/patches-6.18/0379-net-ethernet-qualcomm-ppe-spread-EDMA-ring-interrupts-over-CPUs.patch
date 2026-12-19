@@ -2,21 +2,19 @@ From: Francois Guerraz <kubrick@fgv6.net>
 Subject: [PATCH] net: ethernet: qualcomm: ppe: spread EDMA ring interrupts
  over the CPUs
 
-The EDMA interrupts are requested without an affinity, so with the
-kernel's default placement every Rx descriptor ring and Tx completion
-ring is serviced by CPU0 on the tested boards, and the EDMA interrupt
-and NAPI work of the whole datapath runs on one core. The driver itself
-expects otherwise: edma_cfg_rx_rps_hash_map() spreads the RSS hash over
-the Rx rings and notes that the rings "are assigned to different cores
-using IRQ affinity configuration", which nothing does. On the Tx side,
-Tx completion ring i is paired with the Tx queue of CPU
+"edma: spread Rx ring interrupts over the cores" steers each Rx
+descriptor ring interrupt to CPU i % num_possible_cpus(), but leaves the
+Tx completion rings at the kernel's default placement, CPU0 on the
+tested boards, and does not handle a target CPU that is offline. Tx
+completion ring i is paired with the Tx queue of CPU
 i % num_possible_cpus() (edma_tx_complete(), and the ring layout in
-edma_cfg_tx.c), so the natural owner of ring i is that CPU. The stock
+edma_cfg_tx.c), so the natural owner of ring i is that CPU too. The stock
 GL.iNet firmware applies the same round-robin placement to the vendor
 driver's rings from its qca-nss-dp init script.
 
-Set the affinity and the affinity hint of each ring interrupt right after
-it is requested, falling back to an online CPU without changing the ring
+Move the placement into a helper used for both ring types: set the
+affinity and the affinity hint of each ring interrupt right after it is
+requested, falling back to an online CPU without changing the ring
 to queue pairing, and clear the hint before the interrupt is freed.
 cpumask_of() gives the persistent mask the hint API keeps a pointer to.
 The affinity is set with irq_set_affinity() and the hint recorded
@@ -43,7 +41,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  #include <linux/kernel.h>
  #include <linux/module.h>
  #include <linux/netdevice.h>
-@@ -400,6 +402,35 @@
+@@ -400,6 +402,35 @@ static irqreturn_t edma_misc_handle_irq(
  	return IRQ_HANDLED;
  }
  
@@ -79,7 +77,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  static int edma_irq_register(void)
  {
  	struct edma_hw_info *hw_info = edma_ctx->hw_info;
-@@ -438,6 +469,7 @@
+@@ -438,6 +469,7 @@ static int edma_irq_register(void)
  			goto txcmpl_irq_fail;
  		}
  		txcmpl_irqs++;
@@ -87,23 +85,22 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  
  		pr_debug("TXCMPL ring: %d IRQ:%d request success: %s\n",
  			 txcmpl->ring_start + i,
-@@ -476,6 +508,7 @@
+@@ -476,13 +508,7 @@ static int edma_irq_register(void)
  			goto rx_irq_fail;
  		}
  		rx_irqs++;
+-
+-		/* Each Rx desc ring serves the PPE queues of one core (see
+-		 * edma_cfg_rx_rps_hash_map()), so steer its interrupt to that
+-		 * core instead of leaving all rings on the boot CPU.
+-		 */
+-		irq_set_affinity_and_hint(edma_ctx->intr_info.intr_rx[i],
+-					  cpumask_of(i % num_possible_cpus()));
 +		edma_irq_set_affinity(edma_ctx->intr_info.intr_rx[i], i);
  
  		pr_debug("RXDESC ring: %d IRQ:%d request success: %s\n",
  			 rx->ring_start + i,
-@@ -501,6 +534,7 @@
- 	 */
- 	for (i = 0; i < rx_irqs; i++) {
- 		synchronize_irq(edma_ctx->intr_info.intr_rx[i]);
-+		irq_update_affinity_hint(edma_ctx->intr_info.intr_rx[i], NULL);
- 		free_irq(edma_ctx->intr_info.intr_rx[i],
- 			 (void *)&edma_ctx->rx_rings[i]);
- 	}
-@@ -510,6 +544,7 @@
+@@ -518,6 +544,7 @@ rx_irq_fail:
  txcmpl_irq_fail:
  	for (i = 0; i < txcmpl_irqs; i++) {
  		synchronize_irq(edma_ctx->intr_info.intr_txcmpl[i]);
@@ -111,7 +108,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  		free_irq(edma_ctx->intr_info.intr_txcmpl[i],
  			 (void *)&edma_ctx->txcmpl_rings[i]);
  	}
-@@ -829,6 +864,7 @@
+@@ -837,6 +864,7 @@ void edma_destroy(struct ppe_device *ppe
  	for (i = 0; i < txcmpl->num_rings; i++) {
  		synchronize_irq(edma_ctx->intr_info.intr_txcmpl[i]);
  
@@ -119,11 +116,3 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  		free_irq(edma_ctx->intr_info.intr_txcmpl[i],
  			 (void *)&edma_ctx->txcmpl_rings[i]);
  		kfree(edma_txcmpl_irq_name[i]);
-@@ -838,6 +874,7 @@
- 	/* Free IRQ for Rx DESC rings */
- 	for (i = 0; i < rx->num_rings; i++) {
- 		synchronize_irq(edma_ctx->intr_info.intr_rx[i]);
-+		irq_update_affinity_hint(edma_ctx->intr_info.intr_rx[i], NULL);
- 		free_irq(edma_ctx->intr_info.intr_rx[i],
- 			 (void *)&edma_ctx->rx_rings[i]);
- 		kfree(edma_rxdesc_irq_name[i]);
