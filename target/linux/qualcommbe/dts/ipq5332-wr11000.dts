@@ -506,6 +506,10 @@
 				reg = <0>;
 				ethernet = <&gmac1>;
 				phy-mode = "2500base-x";
+				/* 4-byte header: the PPE parses past it, so
+				 * received traffic is RSS-hashed over all EDMA
+				 * Rx rings. */
+				dsa-tag-protocol = "qca-typed";
 
 				fixed-link {
 					speed = <2500>;
