@@ -37,6 +37,7 @@
 #include <linux/bitfield.h>
 #include <linux/regmap.h>
 #include <net/dsa.h>
+#include <linux/dsa/tag_qca.h>
 #include <linux/of.h>
 #include <linux/of_net.h>
 #include <linux/of_mdio.h>
@@ -87,6 +88,13 @@
 #define   QCA8386_PORT_STATUS_RXFLOW		BIT(5)
 #define   QCA8386_PORT_STATUS_DUPLEX		BIT(6)
 #define   QCA8386_PORT_STATUS_LINK_AUTO		BIT(9)
+
+/* Global header type: with TYPE_LEN set the 2-byte Atheros header is
+ * preceded by TYPE_VAL in both directions ("qca-typed" DSA tag).
+ */
+#define QCA8386_REG_HEADER_CTL			0x098
+#define   QCA8386_HEADER_CTL_TYPE_LEN		BIT(16)
+#define   QCA8386_HEADER_CTL_TYPE_VAL		GENMASK(15, 0)
 
 #define QCA8386_REG_PORT_HDR_CTRL(_i)		(0x9c + (_i) * 4)
 #define   QCA8386_PORT_HDR_CTRL_RX_MASK		GENMASK(3, 2)
@@ -184,6 +192,9 @@ struct qca8386_priv {
 	struct mutex cpu_clk_lock;
 	bool uniphy1_up;
 	int cpu_clk_speed;
+
+	/* DSA tag in use: false for "qca", true for "qca-typed". */
+	bool tag_typed;
 
 	struct dentry *debugfs;
 	u32 dbg_reg;
@@ -705,7 +716,52 @@ static enum dsa_tag_protocol
 qca8386_get_tag_protocol(struct dsa_switch *ds, int port,
 			 enum dsa_tag_protocol mp)
 {
-	return DSA_TAG_PROTO_QCA;
+	struct qca8386_priv *priv = ds->priv;
+
+	return priv->tag_typed ? DSA_TAG_PROTO_QCA_TYPED : DSA_TAG_PROTO_QCA;
+}
+
+static int qca8386_header_type_set(struct qca8386_priv *priv, bool typed)
+{
+	return qca8386_rmw(priv, QCA8386_REG_HEADER_CTL,
+			   QCA8386_HEADER_CTL_TYPE_LEN |
+			   QCA8386_HEADER_CTL_TYPE_VAL,
+			   typed ? QCA8386_HEADER_CTL_TYPE_LEN |
+				   FIELD_PREP(QCA8386_HEADER_CTL_TYPE_VAL,
+					      QCA_HDR_TYPED_ETHERTYPE) : 0);
+}
+
+/* "qca-typed" puts QCA_HDR_TYPED_ETHERTYPE ahead of the header, which the
+ * IPQ5332 PPE can step over: received frames are then classified, hashed
+ * for RSS and visible to flow offload. Called by DSA for the
+ * dsa-tag-protocol DT property and for writes to
+ * /sys/class/net/<conduit>/dsa/tagging (all user ports and the conduit
+ * down).
+ */
+static int qca8386_change_tag_protocol(struct dsa_switch *ds,
+				       enum dsa_tag_protocol proto)
+{
+	struct qca8386_priv *priv = ds->priv;
+	bool typed;
+	int ret;
+
+	switch (proto) {
+	case DSA_TAG_PROTO_QCA:
+		typed = false;
+		break;
+	case DSA_TAG_PROTO_QCA_TYPED:
+		typed = true;
+		break;
+	default:
+		return -EPROTONOSUPPORT;
+	}
+
+	ret = qca8386_header_type_set(priv, typed);
+	if (ret)
+		return ret;
+
+	priv->tag_typed = typed;
+	return 0;
 }
 
 static int qca8386_setup(struct dsa_switch *ds)
@@ -746,6 +802,11 @@ static int qca8386_setup(struct dsa_switch *ds)
 	ret = qca8386_rmw(priv, QCA8386_REG_GLOBAL_FW_CTRL0,
 			  QCA8386_GLOBAL_FW_CTRL0_CPU_PORT_EN,
 			  QCA8386_GLOBAL_FW_CTRL0_CPU_PORT_EN);
+	if (ret)
+		return ret;
+
+	/* Header type to match the tagger (a switch reset clears it). */
+	ret = qca8386_header_type_set(priv, priv->tag_typed);
 	if (ret)
 		return ret;
 
@@ -1055,6 +1116,7 @@ static void qca8386_port_stp_state_set(struct dsa_switch *ds, int port, u8 state
 
 static const struct dsa_switch_ops qca8386_switch_ops = {
 	.get_tag_protocol	= qca8386_get_tag_protocol,
+	.change_tag_protocol	= qca8386_change_tag_protocol,
 	.setup			= qca8386_setup,
 	.phylink_get_caps	= qca8386_phylink_get_caps,
 	.port_enable		= qca8386_port_enable,
