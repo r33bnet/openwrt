@@ -3,11 +3,9 @@
 #
 # - Packet steering on all CPUs (packet_steering '2') with 128 steering
 #   flows, so receive processing is spread over the four A53 cores.
-# - irqbalance enabled. The package ships it disabled
-#   (irqbalance.irqbalance.enabled='0'); spreading the Wi-Fi, PPE and
-#   PCIe interrupts over the cores helps throughput. Only images that
-#   include irqbalance have /etc/config/irqbalance (the minimal
-#   initramfs does not), so that part is skipped elsewhere.
+# - No irqbalance: the interrupts are placed by
+#   /etc/hotplug.d/ieee80211/42-ath12k-irq-affinity (Wi-Fi) and spread by
+#   the PPE hash (EDMA Rx rings), which irqbalance would move around.
 #
 # uci-defaults run on the first boot of every image, also after a
 # sysupgrade that keeps the configuration, so a manual change to these
@@ -25,12 +23,6 @@ if [ -f /etc/config/network ]; then
 	uci -q set "network.$globals.packet_steering=2"
 	uci -q set "network.$globals.steering_flows=128"
 	uci commit network
-fi
-
-if [ -f /etc/config/irqbalance ]; then
-	uci -q set irqbalance.irqbalance=irqbalance
-	uci -q set irqbalance.irqbalance.enabled='1'
-	uci commit irqbalance
 fi
 
 exit 0
