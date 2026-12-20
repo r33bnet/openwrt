@@ -1,0 +1,203 @@
+From: OpenWrt WR11000 port
+Subject: [PATCH] net: dsa: tag_qca: add a typed four-byte variant
+
+QCA8337-family switches, the QCA8386 included, can prefix their 2-byte
+Atheros header with a 16-bit type (HEADER_CTL TYPE_LEN/TYPE_VAL). The tag
+then sits behind what looks like an EtherType, which a conduit's packet
+parser can be told to take: the IPQ5332 PPE does this for type
+0xaaaa (PRX_PORT_TO_VP_MAPPING), and only then classifies the frames as
+IP, hashes them for RSS and can look them up for flow offload. With the
+plain 2-byte header the PPE sees an unknown EtherType, every frame hashes
+to 0 and lands on one Rx ring.
+
+Add "qca-typed": the same header behind type 0xaaaa, four bytes in all.
+It shares the header decoding with "qca", and a frame arriving without
+the type is dropped with a rate-limited warning, as that means the switch
+and the tagger disagree.
+---
+
+--- a/include/linux/dsa/tag_qca.h
++++ b/include/linux/dsa/tag_qca.h
+@@ -11,6 +11,12 @@ struct sk_buff;
+ #define QCA_HDR_LEN	2
+ #define QCA_HDR_VERSION	0x2
+ 
++/* Typed variant: a 16-bit type (the switch's HEADER_CTL TYPE_VAL) ahead of
++ * the 2-byte header, so the tag looks like an EtherType to parsers.
++ */
++#define QCA_HDR_TYPED_LEN	4
++#define QCA_HDR_TYPED_ETHERTYPE	0xaaaa
++
+ #define QCA_HDR_RECV_VERSION		GENMASK(15, 14)
+ #define QCA_HDR_RECV_PRIORITY		GENMASK(13, 11)
+ #define QCA_HDR_RECV_TYPE		GENMASK(10, 6)
+--- a/include/net/dsa.h
++++ b/include/net/dsa.h
+@@ -60,6 +60,7 @@ struct tc_action;
+ #define DSA_TAG_PROTO_YT921X_VALUE		32
+ #define DSA_TAG_PROTO_YT922X_VALUE		33
+ #define DSA_TAG_PROTO_YT922X_4B_VALUE		34
++#define DSA_TAG_PROTO_QCA_TYPED_VALUE		35
+ 
+ enum dsa_tag_protocol {
+ 	DSA_TAG_PROTO_NONE		= DSA_TAG_PROTO_NONE_VALUE,
+@@ -97,6 +98,7 @@ enum dsa_tag_protocol {
+ 	DSA_TAG_PROTO_YT921X		= DSA_TAG_PROTO_YT921X_VALUE,
+ 	DSA_TAG_PROTO_YT922X		= DSA_TAG_PROTO_YT922X_VALUE,
+ 	DSA_TAG_PROTO_YT922X_4B		= DSA_TAG_PROTO_YT922X_4B_VALUE,
++	DSA_TAG_PROTO_QCA_TYPED		= DSA_TAG_PROTO_QCA_TYPED_VALUE,
+ };
+ 
+ struct dsa_switch;
+--- a/net/dsa/tag_qca.c
++++ b/net/dsa/tag_qca.c
+@@ -11,6 +11,7 @@
+ #include "tag.h"
+ 
+ #define QCA_NAME "qca"
++#define QCA_TYPED_NAME "qca-typed"
+ 
+ static struct sk_buff *qca_tag_xmit(struct sk_buff *skb, struct net_device *dev)
+ {
+@@ -33,26 +34,21 @@ static struct sk_buff *qca_tag_xmit(stru
+ 	return skb;
+ }
+ 
+-static struct sk_buff *qca_tag_rcv(struct sk_buff *skb, struct net_device *dev)
++/* Everything after the header word has been read: hdr is the 2-byte QCA
++ * header, len the total tag length at the EtherType position.
++ */
++static struct sk_buff *qca_tag_rcv_hdr(struct sk_buff *skb,
++				       struct net_device *dev, u16 hdr,
++				       unsigned int len)
+ {
+ 	struct qca_tagger_data *tagger_data;
+ 	struct dsa_port *dp = dev->dsa_ptr;
+ 	struct dsa_switch *ds = dp->ds;
+ 	u8 ver, pk_type;
+-	__be16 *phdr;
+ 	int port;
+-	u16 hdr;
+-
+-	BUILD_BUG_ON(sizeof(struct qca_mgmt_ethhdr) != QCA_HDR_MGMT_HEADER_LEN + QCA_HDR_LEN);
+ 
+ 	tagger_data = ds->tagger_data;
+ 
+-	if (unlikely(!pskb_may_pull(skb, QCA_HDR_LEN)))
+-		return NULL;
+-
+-	phdr = dsa_etype_header_pos_rx(skb);
+-	hdr = ntohs(*phdr);
+-
+ 	/* Make sure the version is correct */
+ 	ver = FIELD_GET(QCA_HDR_RECV_VERSION, hdr);
+ 	if (unlikely(ver != QCA_HDR_VERSION))
+@@ -83,12 +79,73 @@ static struct sk_buff *qca_tag_rcv(struc
+ 		return NULL;
+ 
+ 	/* Remove QCA tag and recalculate checksum */
+-	skb_pull_rcsum(skb, QCA_HDR_LEN);
+-	dsa_strip_etype_header(skb, QCA_HDR_LEN);
++	skb_pull_rcsum(skb, len);
++	dsa_strip_etype_header(skb, len);
+ 
+ 	return skb;
+ }
+ 
++static struct sk_buff *qca_tag_rcv(struct sk_buff *skb, struct net_device *dev)
++{
++	__be16 *phdr;
++
++	BUILD_BUG_ON(sizeof(struct qca_mgmt_ethhdr) != QCA_HDR_MGMT_HEADER_LEN + QCA_HDR_LEN);
++
++	if (unlikely(!pskb_may_pull(skb, QCA_HDR_LEN)))
++		return NULL;
++
++	phdr = dsa_etype_header_pos_rx(skb);
++
++	return qca_tag_rcv_hdr(skb, dev, ntohs(*phdr), QCA_HDR_LEN);
++}
++
++/* The typed variant carries QCA_HDR_TYPED_ETHERTYPE ahead of the header
++ * (switch HEADER_CTL TYPE_LEN set), so that a conduit's parser can step
++ * over the tag like over any other EtherType-introduced header.
++ */
++static struct sk_buff *qca_typed_tag_xmit(struct sk_buff *skb,
++					  struct net_device *dev)
++{
++	struct dsa_port *dp = dsa_user_to_port(dev);
++	__be16 *phdr;
++	u16 hdr;
++
++	skb_push(skb, QCA_HDR_TYPED_LEN);
++
++	dsa_alloc_etype_header(skb, QCA_HDR_TYPED_LEN);
++	phdr = dsa_etype_header_pos_tx(skb);
++
++	hdr = FIELD_PREP(QCA_HDR_XMIT_VERSION, QCA_HDR_VERSION);
++	hdr |= QCA_HDR_XMIT_FROM_CPU;
++	hdr |= FIELD_PREP(QCA_HDR_XMIT_DP_BIT, BIT(dp->index));
++
++	phdr[0] = htons(QCA_HDR_TYPED_ETHERTYPE);
++	phdr[1] = htons(hdr);
++
++	return skb;
++}
++
++static struct sk_buff *qca_typed_tag_rcv(struct sk_buff *skb,
++					 struct net_device *dev)
++{
++	__be16 *phdr;
++	u16 type;
++
++	if (unlikely(!pskb_may_pull(skb, QCA_HDR_TYPED_LEN)))
++		return NULL;
++
++	phdr = dsa_etype_header_pos_rx(skb);
++	type = ntohs(phdr[0]);
++	if (unlikely(type != QCA_HDR_TYPED_ETHERTYPE)) {
++		net_warn_ratelimited("%s: frame without the 0x%04x tag type (0x%04x)\n",
++				     netdev_name(dev), QCA_HDR_TYPED_ETHERTYPE,
++				     type);
++		return NULL;
++	}
++
++	return qca_tag_rcv_hdr(skb, dev, ntohs(phdr[1]), QCA_HDR_TYPED_LEN);
++}
++
+ static int qca_tag_connect(struct dsa_switch *ds)
+ {
+ 	struct qca_tagger_data *tagger_data;
+@@ -119,8 +176,29 @@ static const struct dsa_device_ops qca_n
+ 	.promisc_on_conduit = true,
+ };
+ 
+-MODULE_DESCRIPTION("DSA tag driver for Qualcomm Atheros QCA8K switches");
+-MODULE_LICENSE("GPL");
++DSA_TAG_DRIVER(qca_netdev_ops);
+ MODULE_ALIAS_DSA_TAG_DRIVER(DSA_TAG_PROTO_QCA, QCA_NAME);
+ 
+-module_dsa_tag_driver(qca_netdev_ops);
++static const struct dsa_device_ops qca_typed_netdev_ops = {
++	.name	= QCA_TYPED_NAME,
++	.proto	= DSA_TAG_PROTO_QCA_TYPED,
++	.connect = qca_tag_connect,
++	.disconnect = qca_tag_disconnect,
++	.xmit	= qca_typed_tag_xmit,
++	.rcv	= qca_typed_tag_rcv,
++	.needed_headroom = QCA_HDR_TYPED_LEN,
++	.promisc_on_conduit = true,
++};
++
++DSA_TAG_DRIVER(qca_typed_netdev_ops);
++MODULE_ALIAS_DSA_TAG_DRIVER(DSA_TAG_PROTO_QCA_TYPED, QCA_TYPED_NAME);
++
++static struct dsa_tag_driver *dsa_tag_drivers[] = {
++	&DSA_TAG_DRIVER_NAME(qca_netdev_ops),
++	&DSA_TAG_DRIVER_NAME(qca_typed_netdev_ops),
++};
++
++module_dsa_tag_drivers(dsa_tag_drivers);
++
++MODULE_DESCRIPTION("DSA tag driver for Qualcomm Atheros QCA8K switches");
++MODULE_LICENSE("GPL");
