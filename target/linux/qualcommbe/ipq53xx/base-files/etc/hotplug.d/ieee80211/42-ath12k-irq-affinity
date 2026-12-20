@@ -1,0 +1,72 @@
+#!/bin/sh
+#
+# Spread the ath12k datapath interrupts over the cores.
+#
+# ath12k requests them with no affinity, so every Wi-Fi Rx and Tx
+# completion interrupt of both chips is serviced by CPU0, which also takes
+# the EDMA Rx ring that all wired traffic arrives on. Wi-Fi throughput then
+# stops at what CPU0 can do.
+#
+# IPQ5332 (AHB, 2.4 GHz): the Rx rings go one per core; the Tx completion
+# rings that carry traffic (1 and 4) go to CPU2 and CPU3, rings 2 and 3
+# see almost nothing and share CPU1.
+#
+# QCN9274 (PCIe, 5 and 6 GHz): ath12k uses 16 MSI vectors, 3-7 for the
+# copy engines and 8-15 for the datapath groups, and the IRQ of vector N
+# is the device's first MSI IRQ plus N. The busy vectors (CE 4, DP 8, 9,
+# 11, 13) are kept off CPU0 and off each other; the rest fill in.
+# With a single MSI vector (fallback) nothing is moved.
+#
+# Measured on the Cudy WR11000 with a 6 GHz 320 MHz client, together with
+# RPS on eth0 (see /usr/libexec/platform/packet-steering.sh): upload
+# 1.3 -> 2.0 Gbit/s (wired port limit), download 750 Mbit/s -> 1.3 Gbit/s.
+# A single download flow stays bound by one core doing the bridge and
+# mac80211 Tx path in software.
+#
+# User space can still override this through /proc/irq/*/smp_affinity_list.
+
+[ "$ACTION" = "add" ] || exit 0
+
+ncpus="$(grep -c '^processor' /proc/cpuinfo)"
+[ "$ncpus" -gt 1 ] || exit 0
+
+pin_irq() {
+	local irq="$1" cpu="$2"
+
+	[ "$cpu" -lt "$ncpus" ] || cpu=$((cpu % ncpus))
+	echo "$cpu" > "/proc/irq/$irq/smp_affinity_list" 2>/dev/null
+}
+
+pin_named() {
+	local name="$1" cpu="$2" irq
+
+	for irq in $(awk -v name="$name" \
+			'$NF == name { sub(":", "", $1); print $1 }' \
+			/proc/interrupts); do
+		pin_irq "$irq" "$cpu"
+	done
+}
+
+# IPQ5332 AHB radio
+pin_named reo2host-destination-ring1 0
+pin_named reo2host-destination-ring2 1
+pin_named reo2host-destination-ring3 2
+pin_named reo2host-destination-ring4 3
+
+pin_named wbm2host-tx-completions-ring1 2
+pin_named wbm2host-tx-completions-ring2 1
+pin_named wbm2host-tx-completions-ring3 1
+pin_named wbm2host-tx-completions-ring4 3
+
+# QCN9274 PCIe radios: "vector:cpu"
+for dev in /sys/bus/pci/drivers/ath12k_wifi7_pci/*/msi_irqs; do
+	[ -d "$dev" ] || continue
+	base="$(ls "$dev" | sort -n | head -n 1)"
+	[ "$(ls "$dev" | wc -l)" -ge 16 ] || continue
+
+	for map in 4:2 8:2 9:3 10:1 11:1 12:2 13:3 14:2 15:3; do
+		pin_irq "$((base + ${map%:*}))" "${map#*:}"
+	done
+done
+
+exit 0
