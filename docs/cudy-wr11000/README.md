@@ -9,18 +9,21 @@ Target `qualcommbe/ipq53xx`, kernel 6.18, profile **Cudy WR11000**
 > kept in this repository), and the GL-BE9300/BE6500 ports in this tree. Use a serial console and back
 > up the whole NAND (above all `0:ART`) before writing anything.
 
-**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-11-16
-(`393efd7d74`, Linux 6.18.60, backports 7.2, hostapd 2.12) plus commits
-for the qualcommbe/ipq53xx + GL-BE9300 work rebased from the flint3-be9300
-tree, this port, and the fixes the new base needed. What was
-dropped because main already has it, and what still needs porting, is
-listed in those commit messages. On this base (2026-11-16): builds, TFTP
-boot, NAND install and a cold NAND boot work, with the switch and both Wi-Fi
-chips up (after patch 0467, open item 11). Other results below were first
-obtained on Linux 6.18.39. Since then main is merged in rather than rebased
-onto; the last merge is main of 2026-11-19 (`6354b1ffc6`, Linux 6.18.64,
-GCC 15.3.0 as the default toolchain), built and re-tested as r38519: NAND
-install, UBI attach without ECC errors, all three radios and an MLO client.
+**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-19
+(`571bfe7348`, Linux 6.18.68, GCC 15.3.0) plus commits for the
+qualcommbe/ipq53xx + GL-BE9300 work rebased from the flint3-be9300 tree,
+this port, and the fixes the base needed. What was dropped because main
+already has it, and what still needs porting, is listed in those commit
+messages. The port was brought up on main of 2026-11-16 (Linux 6.18.60):
+builds, TFTP boot, NAND install and a cold NAND boot, with the switch and
+both Wi-Fi chips up (after patch 0467, open item 11). Other results below
+were first obtained on Linux 6.18.39, and re-tested at r38519 (main of
+2026-11-19, Linux 6.18.64): NAND install, UBI attach without ECC errors,
+all three radios and an MLO client. On 2026-12-19 the branch was rebased
+onto main of that day, its patches refreshed and those main now carries
+dropped, and built as r38676: NAND sysupgrade, WAN and LAN with DHCP, and a
+6 GHz 320 MHz client were re-tested, together with the throughput work in
+[Performance](#performance).
 
 ## Hardware
 
@@ -136,14 +139,15 @@ through nvmem; LAN uses the base and WAN uses base + 1 (`board.d/02_network`).
 
 ## Prebuilt images
 
-If you do not want to build, `docs/cudy-wr11000/` has the two images that
-were installed and tested in Status, built from this branch at
-`r38519-13424e1025` (2026-11-19):
+If you do not want to build, `docs/cudy-wr11000/` has the two images
+below, built from this branch at `r38676` (2026-12-19). The sysupgrade image
+is the one installed and tested on 2026-12-19 (see Status); the initramfs
+was rebuilt from its config but not booted again:
 
 | File | Use | Built from | SHA-256 |
 |---|---|---|---|
-| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `ceb86092362e5278a76199db685311f80c33a194eb269271077861e4007e6191` |
-| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus irqbalance, zram swap and the `btop`, `bmon`, `iftop` and `speedtestcpp` tools | `configs/cudy-wr11000-sysupgrade.config` | `f0515297196c562af8367ffd36b2f3d5b25022fb574636f2d3feac92707de766` |
+| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `6185269729171a4c656b72509159ea96c774d7763819eb309ba56a5fbe219a61` |
+| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus zram swap, nlbwmon and the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `1d751ee38f5a354f4c2257ca40e9d72badf06f33ceedd434fcdb727b5f0155c7` |
 
 Check them first (`sha256sum wr11000_*`), then follow
 [First boot](#first-boot-ram-only-nothing-written),
@@ -315,8 +319,30 @@ re-checked at r38486):
 | MLO client (STA) | working on 6 GHz alone, 5 + 6 GHz and 2.4 + 5 + 6 GHz, including reconnects (r38493). With links on both QCN9224 radios every station statistics call used to fail (`not found vif for vdev id 1`, `failed to pull fw stats: -71`, 1 s timeout); fixed by patch 994, which looks the vdev up across the chip |
 | LEDs / buttons | LEDs working: every LED checked by hand at r38502. Buttons working: WPS (GPIO 35) and reset (GPIO 30) both deliver press and release events to `/etc/rc.button/` (checked with a `hotplug.d/button` logger). WPS pairing itself needs a full wpad; `wpad-basic-mbedtls` has no WPS |
 | Return to stock | working with `wr11000-restore-stock.ps1` (`ubiformat`): VERIFIED, then stock attaches with no ECC errors and mounts its overlay. The `.sh` version is not tested yet. The old `mtd write` restore corrupted the UBI (see Install) |
-| PPE flow offload | **not expected to work**: this tree's offload patches parse the `rtl8_4` DSA tag, not QCA's 2-byte header |
-| Performance defaults | packet steering on all CPUs (`packet_steering 2`, `steering_flows 128`) and irqbalance enabled on first boot by `uci-defaults/97-cudy-wr11000-defaults`; verified at r38495 |
+| Switch tag / PPE Rx hashing | working (r38676): the switch uses the typed Atheros header (`qca-typed`, see [Performance](#performance)), so received traffic is hashed over all four EDMA Rx rings. WAN, LAN and DHCP re-tested |
+| PPE flow offload | **untested**: with `qca-typed` the PPE now parses the frames, but they arrive on virtual ports 64-71, which the offload patches do not know. Leave hardware flow offloading off |
+| Performance defaults | packet steering (`packet_steering 2`, `steering_flows 128`) by `uci-defaults/97-cudy-wr11000-defaults`, the PPE ports steered to CPUs 1-3, and the ath12k interrupts pinned (see [Performance](#performance)); no irqbalance. Verified at r38676 |
+
+## Performance
+
+Measured on 2026-12-19 (r38676), wired 10 GbE server to a 6 GHz 320 MHz
+client (a Wi-Fi 7 phone):
+
+- **Switch tag.** With QCA's 2-byte header the PPE cannot find the IP header
+  behind the switch: every frame hashed to 0 and all received traffic
+  landed on one EDMA Rx ring and CPU0. The switch now uses the typed
+  header (`dsa-tag-protocol = "qca-typed"`: type 0xaaaa, then the 2-byte
+  header). The PPE strips it and gives switch port N the virtual source
+  port 64 + N, and the EDMA Rx path puts the header back for DSA (patches
+  0468, 0469). All four Rx rings now carry traffic.
+- **Interrupts.** `hotplug.d/ieee80211/42-ath12k-irq-affinity` spreads the
+  ath12k datapath and copy-engine interrupts of both chips off CPU0;
+  `/usr/libexec/platform/packet-steering.sh` steers the PPE ports to CPUs
+  1-3. irqbalance is not used, as it would move these.
+- **Result.** Wired to Wi-Fi went from 750 Mbit/s (CPU0 at 100%) to
+  1.0-1.3 Gbit/s down and 2.0 Gbit/s up (the 2.5G wired limit). Download is
+  now bound on the Wi-Fi side (ath12k / QCN9224 Tx and the link, no core
+  saturated), not by Ethernet receive.
 
 ## Files added or changed for this device
 
@@ -329,6 +355,8 @@ target/linux/qualcommbe/patches-6.18/0462-net-phy-qca808x-configure-switch-core-
 target/linux/qualcommbe/patches-6.18/0463-clk-qcom-nsscc-qca8k-keep-package-bus-clocks-on.patch
 target/linux/qualcommbe/patches-6.18/0466-net-pcs-qcom-ipq9574-provide-uniphy-50MHz-clock-out-as-a-clock.patch
 target/linux/qualcommbe/patches-6.18/0465-clk-qcom-nsscc-qca8k-wait-after-releasing-reset.patch
+target/linux/qualcommbe/patches-6.18/0468-net-dsa-tag_qca-add-a-typed-four-byte-variant.patch   new
+target/linux/qualcommbe/patches-6.18/0469-net-ethernet-qualcomm-ppe-parse-the-typed-Atheros-header.patch   new
 target/linux/qualcommbe/ipq53xx/config-default                        CONFIG_NET_DSA_QCA8386=y
 target/linux/generic/config-6.18                                      # CONFIG_NET_DSA_QCA8386 is not set
 target/linux/qualcommbe/image/ipq53xx.mk                              Device/cudy_wr11000, Build/fit-arm32-uboot
@@ -336,7 +364,9 @@ target/linux/qualcommbe/ipq53xx/base-files/etc/board.d/01_leds
 target/linux/qualcommbe/ipq53xx/base-files/etc/board.d/02_network
 target/linux/qualcommbe/ipq53xx/base-files/etc/hotplug.d/firmware/12-ath12k-caldata
 target/linux/qualcommbe/ipq53xx/base-files/etc/hotplug.d/ieee80211/41-cudy-wr11000-wifi-macs   new
-target/linux/qualcommbe/ipq53xx/base-files/etc/uci-defaults/97-cudy-wr11000-defaults   new (packet steering, irqbalance)
+target/linux/qualcommbe/ipq53xx/base-files/etc/uci-defaults/97-cudy-wr11000-defaults   new (packet steering)
+target/linux/qualcommbe/ipq53xx/base-files/etc/hotplug.d/ieee80211/42-ath12k-irq-affinity   new
+target/linux/qualcommbe/ipq53xx/base-files/usr/libexec/platform/packet-steering.sh   new
 package/kernel/mac80211/patches/ath12k/991-wifi-ath12k-track-country-sent-to-firmware.patch   new
 package/kernel/mac80211/patches/ath12k/992-wifi-ath12k-keep-regd-on-reg-event-without-rules.patch   new
 package/kernel/mac80211/patches/ath12k/993-wifi-ath12k-select-AHB-memory-mode-like-PCI.patch   new
