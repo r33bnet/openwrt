@@ -1,0 +1,382 @@
+From: OpenWrt WR11000 port
+Subject: [PATCH] net: ethernet: qualcomm: ppe: parse the typed Atheros header
+
+Behind a QCA8386 switch using the 2-byte Atheros header, the PPE ingress
+parser cannot find the IP header: every frame is classified as non-IP,
+the RSS hash is 0 and all traffic lands in PPE queue 0, the first EDMA
+Rx ring and CPU0. Flow offload cannot match these frames either.
+
+The IPQ5332 PPE can take the typed (4-byte) Atheros header itself:
+PRX_PORT_TO_VP_MAPPING enables it per PPE port with its EtherType, and
+maps the source port named in the header to a PPE virtual port. The
+PPE strips the header, so the switch port has to survive as the source
+port in the Rx descriptor:
+
+- map switch port N to virtual port 64 + N, and give these virtual
+  ports the L2 settings of the conduit's PPE port, with the physical
+  port pointing at it (otherwise frames are dropped as having no
+  destination, drop code 114);
+- in the Rx path, deliver frames from these virtual ports to the
+  conduit and put the typed header back, so the DSA "qca-typed" tagger
+  still demultiplexes them.
+
+Enabled while the conduit's tagger is "qca-typed"; disabled, with the
+previous table contents restored, otherwise and on stop.
+
+Measured on the Cudy WR11000: received traffic now spreads over all
+four EDMA Rx rings with valid hashes and checksum offload; WAN, LAN and
+DHCP work as before.
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_port.c
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_port.c
+@@ -13,6 +13,7 @@
+ #include <linux/phylink.h>
+ #include <linux/printk.h>
+ #include <linux/regmap.h>
++#include <linux/dsa/tag_qca.h>
+ #include <net/dsa.h>
+ 
+ #include "edma.h"
+@@ -238,6 +239,127 @@ bool edma_port_parser_alias_active(void)
+ }
+ #endif
+ 
++/* IPQ5332: let the ingress parser take the typed Atheros header (DSA
++ * "qca-typed": EtherType QCA_HDR_TYPED_ETHERTYPE, then the 2-byte
++ * header) on frames received through this port, so that they are
++ * classified, RSS-hashed and visible to flow lookup like untagged ones.
++ *
++ * PRX_PORT_TO_VP_MAPPING is indexed two ways (vendor SSDK, mppe_athtag):
++ * ATH_HDR_EN/ATH_HDR_TYPE of entry N apply to PPE port N, while PORT_VP
++ * of entry N is the virtual port given to frames whose Atheros header
++ * names switch port N. Left at 0, every frame is dropped (drop code 114).
++ * The PPE also strips the header, so give each switch port its own
++ * virtual port (EDMA_ATHTAG_VP_BASE + N): the Rx path recognises these,
++ * delivers the frame to the conduit and puts the header back for the DSA
++ * tagger. The old values are restored when disabling.
++ */
++static u32 edma_port_athtag_saved_vp[PPE_PRX_PORT_TO_VP_MAPPING_ENTRIES];
++static u32 edma_port_athtag_saved_l2[EDMA_ATHTAG_VP_NUM][4];
++static bool edma_port_athtag_saved;
++
++/* The virtual ports take the L2 settings of the physical port (invalid VSI
++ * forwarding to CPU port 0, see ppe_bridge_init()); left at their reset
++ * values every frame from them is dropped with "no destination" (drop
++ * code 114).
++ */
++static int edma_port_athtag_l2(struct ppe_port *ppe_port, bool en)
++{
++	struct regmap *regmap = ppe_port->ppe_dev->regmap;
++	u32 port_cfg[4], reg, i;
++	int ret;
++
++	if (en) {
++		reg = PPE_L2_VP_PORT_TBL_ADDR +
++		      PPE_L2_VP_PORT_TBL_INC * ppe_port->port_id;
++		ret = regmap_bulk_read(regmap, reg, port_cfg, ARRAY_SIZE(port_cfg));
++		if (ret)
++			return ret;
++		/* A physical port's own entry has PHYSICAL_PORT 0; copied to a
++		 * virtual port that means "behind CPU port 0", and the frames,
++		 * forwarded to port 0, are dropped as having no destination.
++		 * Point the virtual ports at the conduit's physical port.
++		 */
++		port_cfg[0] &= ~PPE_L2_VP_PORT_W0_PHYSICAL_PORT;
++		port_cfg[0] |= FIELD_PREP(PPE_L2_VP_PORT_W0_PHYSICAL_PORT,
++					  ppe_port->port_id);
++	}
++
++	for (i = 0; i < EDMA_ATHTAG_VP_NUM; i++) {
++		reg = PPE_L2_VP_PORT_TBL_ADDR +
++		      PPE_L2_VP_PORT_TBL_INC * (EDMA_ATHTAG_VP_BASE + i);
++		ret = regmap_bulk_write(regmap, reg,
++					en ? port_cfg : edma_port_athtag_saved_l2[i],
++					ARRAY_SIZE(port_cfg));
++		if (ret)
++			return ret;
++	}
++
++	return 0;
++}
++
++static int edma_port_parser_athtag(struct ppe_port *ppe_port, bool en)
++{
++	struct ppe_device *ppe_dev = ppe_port->ppe_dev;
++	u32 reg, val, i;
++	int ret;
++
++	if (!ppe_is_ipq5332(ppe_dev))
++		return en ? -EOPNOTSUPP : 0;
++
++	if (WARN_ON_ONCE(ppe_port->port_id >= PPE_PRX_PORT_TO_VP_MAPPING_ENTRIES))
++		return -EINVAL;
++
++	if (en && !edma_port_athtag_saved) {
++		for (i = 0; i < PPE_PRX_PORT_TO_VP_MAPPING_ENTRIES; i++) {
++			reg = PPE_PRX_PORT_TO_VP_MAPPING_ADDR +
++			      PPE_PRX_PORT_TO_VP_MAPPING_INC * i;
++			ret = regmap_read(ppe_dev->regmap, reg, &val);
++			if (ret)
++				return ret;
++			edma_port_athtag_saved_vp[i] =
++				FIELD_GET(PPE_PRX_PORT_TO_VP_PORT_VP, val);
++		}
++		for (i = 0; i < EDMA_ATHTAG_VP_NUM; i++) {
++			reg = PPE_L2_VP_PORT_TBL_ADDR + PPE_L2_VP_PORT_TBL_INC *
++			      (EDMA_ATHTAG_VP_BASE + i);
++			ret = regmap_bulk_read(ppe_dev->regmap, reg,
++					       edma_port_athtag_saved_l2[i], 4);
++			if (ret)
++				return ret;
++		}
++		edma_port_athtag_saved = true;
++	}
++
++	if (!en && !edma_port_athtag_saved)
++		return 0;
++
++	ret = edma_port_athtag_l2(ppe_port, en);
++	if (ret)
++		return ret;
++
++	for (i = 0; i < PPE_PRX_PORT_TO_VP_MAPPING_ENTRIES; i++) {
++		reg = PPE_PRX_PORT_TO_VP_MAPPING_ADDR +
++		      PPE_PRX_PORT_TO_VP_MAPPING_INC * i;
++		val = en ? EDMA_ATHTAG_VP_BASE + i : edma_port_athtag_saved_vp[i];
++		ret = regmap_update_bits(ppe_dev->regmap, reg,
++					 PPE_PRX_PORT_TO_VP_PORT_VP,
++					 FIELD_PREP(PPE_PRX_PORT_TO_VP_PORT_VP, val));
++		if (ret)
++			return ret;
++	}
++	if (!en)
++		edma_port_athtag_saved = false;
++
++	return regmap_update_bits(ppe_dev->regmap,
++				  PPE_PRX_PORT_TO_VP_MAPPING_ADDR +
++				  PPE_PRX_PORT_TO_VP_MAPPING_INC * ppe_port->port_id,
++				  PPE_PRX_PORT_TO_VP_ATH_HDR_EN |
++				  PPE_PRX_PORT_TO_VP_ATH_HDR_TYPE,
++				  en ? PPE_PRX_PORT_TO_VP_ATH_HDR_EN |
++				       FIELD_PREP(PPE_PRX_PORT_TO_VP_ATH_HDR_TYPE,
++						  QCA_HDR_TYPED_ETHERTYPE) : 0);
++}
++
+ static int edma_port_parser_role(struct ppe_port *ppe_port, bool core)
+ {
+ 	if (WARN_ON_ONCE(ppe_port->port_id >= PPE_PORT_PARSING_ENTRIES))
+@@ -259,7 +381,8 @@ static int edma_port_parser_dsa_setup(st
+ 				      struct ppe_port *ppe_port)
+ {
+ 	struct edma_port_priv *port_priv = netdev_priv(netdev);
+-	bool rtl8_4 = false, dsa = false;
++	bool rtl8_4 = false, qca_typed = false, dsa = false;
++	const char *tag = NULL;
+ 	enum edma_parser_state want;
+ 	int ret;
+ 
+@@ -269,10 +392,13 @@ static int edma_port_parser_dsa_setup(st
+ 
+ 		dsa = true;
+ 		rtl8_4 = ops && ops->proto == DSA_TAG_PROTO_RTL8_4;
++		qca_typed = ops && ops->proto == DSA_TAG_PROTO_QCA_TYPED;
++		tag = ops ? ops->name : "unknown";
+ 	}
+ #endif
+ 	want = !dsa ? EDMA_PARSER_PLAIN :
+-	       rtl8_4 ? EDMA_PARSER_DSA_RTL8_4 : EDMA_PARSER_DSA_8021Q;
++	       rtl8_4 ? EDMA_PARSER_DSA_RTL8_4 :
++	       qca_typed ? EDMA_PARSER_DSA_QCA_TYPED : EDMA_PARSER_DSA_8021Q;
+ 	if (want == port_priv->parser_state)
+ 		return 0;
+ 
+@@ -321,10 +447,19 @@ static int edma_port_parser_dsa_setup(st
+ 		return ret;
+ 	}
+ 
++	if (!qca_typed && READ_ONCE(edma_ctx->athtag_dev) == netdev)
++		WRITE_ONCE(edma_ctx->athtag_dev, NULL);
++	ret = edma_port_parser_athtag(ppe_port, qca_typed);
++	if (ret)
++		return ret;
++	if (qca_typed)
++		WRITE_ONCE(edma_ctx->athtag_dev, netdev);
++
+ 	port_priv->parser_state = want;
+ 	if (dsa)
+-		netdev_info(netdev, "PPE ingress parser: DSA conduit, %s\n",
+-			    rtl8_4 ? "rtl8_4 head tag aliased as QinQ" : "802.1Q tagger, reset TPIDs");
++		netdev_info(netdev, "PPE ingress parser: DSA conduit (%s tag), %s\n",
++			    tag, rtl8_4 ? "head tag aliased as QinQ" :
++			    qca_typed ? "Atheros header parsed" : "reset TPIDs");
+ 
+ 	return 0;
+ }
+@@ -349,6 +484,12 @@ static void edma_port_parser_dsa_teardow
+ 	ret = edma_port_parser_role(ppe_port, false);
+ 	if (ret)
+ 		netdev_err(netdev, "failed to reset the PPE parser port role: %d\n", ret);
++
++	if (READ_ONCE(edma_ctx->athtag_dev) == netdev)
++		WRITE_ONCE(edma_ctx->athtag_dev, NULL);
++	ret = edma_port_parser_athtag(ppe_port, false);
++	if (ret)
++		netdev_err(netdev, "failed to disable PPE Atheros header parsing: %d\n", ret);
+ }
+ 
+ /* DSA sets up the user ports (and links them as uppers of the conduit)
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_port.h
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_port.h
+@@ -100,6 +100,8 @@ struct edma_port_pcpu_stats {
+  * @EDMA_PARSER_PLAIN: Edge role, no DSA involvement.
+  * @EDMA_PARSER_DSA_8021Q: DSA conduit, reset TPIDs (802.1Q-based tagger).
+  * @EDMA_PARSER_DSA_RTL8_4: DSA conduit, rtl8_4 head tag aliased as QinQ.
++ * @EDMA_PARSER_DSA_QCA_TYPED: DSA conduit, typed Atheros header parsed
++ *	(IPQ5332).
+  * @EDMA_PARSER_DENIED: Wanted the alias, another port owns it (logged once).
+  *
+  * Written under RTNL from ndo_open/ndo_stop and the netdevice notifier.
+@@ -112,6 +114,7 @@ enum edma_parser_state {
+ 	EDMA_PARSER_PLAIN,
+ 	EDMA_PARSER_DSA_8021Q,
+ 	EDMA_PARSER_DSA_RTL8_4,
++	EDMA_PARSER_DSA_QCA_TYPED,
+ 	EDMA_PARSER_DENIED,
+ };
+ 
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_regs.h
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_regs.h
+@@ -259,6 +259,7 @@
+ #define PPE_L2_VP_PORT_TBL_INC			0x10
+ #define PPE_L2_VP_PORT_W0_INVALID_VSI_FWD_EN	BIT(0)
+ #define PPE_L2_VP_PORT_W0_DST_INFO		GENMASK(9, 2)
++#define PPE_L2_VP_PORT_W0_PHYSICAL_PORT	GENMASK(12, 10)
+ 
+ #define PPE_L2_PORT_SET_INVALID_VSI_FWD_EN(tbl_cfg, value)	\
+ 	FIELD_MODIFY(PPE_L2_VP_PORT_W0_INVALID_VSI_FWD_EN, tbl_cfg, value)
+@@ -307,6 +308,18 @@
+  * registers are global. Reset values: C-TPID 0x8100, S-TPID 0x88a8.
+  */
+ #define PPE_TPR_VLAN_TPID_ADDR			0x1d0020
++/* IPQ5332 only: per-port ingress Atheros header (switch tag) parsing.
++ * With ATH_HDR_EN set, a frame whose EtherType equals ATH_HDR_TYPE carries
++ * a 2-byte Atheros header after it, which the parser steps over. The
++ * IPQ9574 has no such table.
++ */
++#define PPE_PRX_PORT_TO_VP_MAPPING_ADDR		0xb090
++#define PPE_PRX_PORT_TO_VP_MAPPING_ENTRIES	8
++#define PPE_PRX_PORT_TO_VP_MAPPING_INC		4
++#define PPE_PRX_PORT_TO_VP_ATH_HDR_TYPE		GENMASK(15, 0)
++#define PPE_PRX_PORT_TO_VP_PORT_VP		GENMASK(23, 16)
++#define PPE_PRX_PORT_TO_VP_ATH_HDR_EN		BIT(24)
++
+ #define PPE_PORT_PARSING_ADDR			0x1e0000
+ #define PPE_PORT_PARSING_ENTRIES		8
+ #define PPE_PORT_PARSING_INC			4
+--- a/drivers/net/ethernet/qualcomm/ppe/edma.h
++++ b/drivers/net/ethernet/qualcomm/ppe/edma.h
+@@ -142,8 +142,16 @@ struct edma_context {
+ 	u32 rx_page_mode;
+ 	u32 rx_buf_size;
+ 	bool tx_requeue_stop;
++	struct net_device *athtag_dev;
+ };
+ 
++/* IPQ5332 typed Atheros header: the PPE strips the header and gives a
++ * frame from switch port N the virtual source port EDMA_ATHTAG_VP_BASE + N;
++ * the Rx path puts the header back for the DSA tagger of athtag_dev.
++ */
++#define EDMA_ATHTAG_VP_BASE		64
++#define EDMA_ATHTAG_VP_NUM		8
++
+ /* Global EDMA context. */
+ extern struct edma_context *edma_ctx;
+ 
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
+@@ -6,7 +6,9 @@
+  * process linear and Scatter Gather packets.
+  */
+ 
++#include <linux/bitfield.h>
+ #include <linux/dma-mapping.h>
++#include <linux/dsa/tag_qca.h>
+ #include <linux/etherdevice.h>
+ #include <linux/irqreturn.h>
+ #include <linux/kernel.h>
+@@ -154,6 +156,34 @@ static inline uint8_t edma_rx_checksum_v
+ 	return skb->ip_summed;
+ }
+ 
++/* Put back the typed Atheros header that the PPE stripped from a frame of
++ * an athtag conduit (see EDMA_ATHTAG_VP_BASE). skb->cb[0] holds the switch
++ * source port plus one, set by edma_rx_get_src_dev(); 0 means no header.
++ * Called with skb->data at the MAC header.
++ */
++static bool edma_rx_athtag_restore(struct sk_buff *skb)
++{
++	u8 port = skb->cb[0];
++	__be16 *phdr;
++
++	if (likely(!port))
++		return true;
++
++	skb->cb[0] = 0;
++	if (unlikely(!pskb_may_pull(skb, 2 * ETH_ALEN) ||
++		     skb_cow_head(skb, QCA_HDR_TYPED_LEN)))
++		return false;
++
++	skb_push(skb, QCA_HDR_TYPED_LEN);
++	memmove(skb->data, skb->data + QCA_HDR_TYPED_LEN, 2 * ETH_ALEN);
++	phdr = (__be16 *)(skb->data + 2 * ETH_ALEN);
++	phdr[0] = htons(QCA_HDR_TYPED_ETHERTYPE);
++	phdr[1] = htons(FIELD_PREP(QCA_HDR_RECV_VERSION, QCA_HDR_VERSION) |
++			FIELD_PREP(QCA_HDR_RECV_SOURCE_PORT, port - 1));
++
++	return true;
++}
++
+ static void edma_rx_process_last_segment(struct edma_rxdesc_ring *rxdesc_ring,
+ 					 struct edma_rxdesc_pri *rxdesc_pri)
+ {
+@@ -220,6 +250,14 @@ static void edma_rx_process_last_segment
+ 	pr_debug("edma_context:%pK skb:%pK Jumbo pkt_length:%u\n",
+ 		 edma_ctx, skb_head, skb_head->len);
+ 
++	if (unlikely(!edma_rx_athtag_restore(skb_head))) {
++		dev_kfree_skb_any(skb_head);
++		rxdesc_ring->head = NULL;
++		rxdesc_ring->last = NULL;
++		rxdesc_ring->pdesc_head = NULL;
++		return;
++	}
++
+ 	skb_head->protocol = eth_type_trans(skb_head, dev);
+ 
+ 	/* Send packet up the stack. */
+@@ -371,6 +409,9 @@ send_to_stack:
+ 	netdev_dbg(skb->dev, "edma_context:%pK, skb:%pK pkt_length:%u\n",
+ 		   edma_ctx, skb, skb->len);
+ 
++	if (unlikely(!edma_rx_athtag_restore(skb)))
++		return false;
++
+ 	skb->protocol = eth_type_trans(skb, skb->dev);
+ 	if (skb->dev->features & NETIF_F_GRO)
+ 		napi_gro_receive(&rxdesc_ring->napi, skb);
+@@ -406,6 +447,16 @@ static struct net_device *edma_rx_get_sr
+ 		return NULL;
+ 	}
+ 
++	skb->cb[0] = 0;
++	if (unlikely(src_port_num >= EDMA_ATHTAG_VP_BASE &&
++		     src_port_num < EDMA_ATHTAG_VP_BASE + EDMA_ATHTAG_VP_NUM)) {
++		ndev = READ_ONCE(edma_ctx->athtag_dev);
++		if (likely(ndev)) {
++			skb->cb[0] = src_port_num - EDMA_ATHTAG_VP_BASE + 1;
++			return ndev;
++		}
++	}
++
+ 	if (likely(src_port_num <= hw_info->max_ports)) {
+ 		if (unlikely(src_port_num < EDMA_START_IFNUM)) {
+ 			if (net_ratelimit())
