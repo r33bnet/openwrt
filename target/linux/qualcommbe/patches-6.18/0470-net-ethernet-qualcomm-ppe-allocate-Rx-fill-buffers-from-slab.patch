@@ -1,0 +1,47 @@
+From: OpenWrt WR11000 port
+Subject: [PATCH] net: ethernet: qualcomm: ppe: allocate Rx fill buffers from
+ slab and shrink the Rx rings
+
+dev_alloc_skb() takes the Rx fill buffers from the shared per-CPU page
+fragment cache, which hands out 32 KiB pages in pieces and frees a page
+only when every piece of it has been freed. Buffers waiting in a fill
+ring outlive the packets they share pages with, so under traffic each
+of them ends up holding a 32 KiB page: with 4 rings of 2048 buffers
+that alone can pin 256 MiB. On the 512 MiB Cudy WR11000 the fill
+buffers and the ath12k Rx rings together pinned close to 300 MiB and
+led to the OOM killer taking down hostapd, netifd and dnsmasq.
+
+Allocate the fill buffers with alloc_skb(), whose kmalloc'ed head is
+reused as soon as it is freed, and use 512-entry Rx fill and Rx
+descriptor rings: 2048 posted buffers in all, against the 8192 there
+were before. The flow control thresholds (X-OFF 32, X-ON 64) still fit.
+
+---
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
+@@ -49,7 +49,13 @@
+ 
+ 		rxfill_desc = EDMA_RXFILL_DESC(rxfill_ring, prod_idx);
+ 
+-		skb = dev_alloc_skb(rx_alloc_size);
++		/* Not dev_alloc_skb(): from the shared page fragment cache, a
++		 * buffer that waits in the ring keeps a whole 32 KiB page
++		 * allocated once the other fragments of it are freed.
++		 */
++		skb = alloc_skb(rx_alloc_size + NET_SKB_PAD, GFP_ATOMIC);
++		if (likely(skb))
++			skb_reserve(skb, NET_SKB_PAD);
+ 		if (unlikely(!skb)) {
+ 			u64_stats_update_begin(&rxfill_stats->syncp);
+ 			++rxfill_stats->alloc_failed;
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.h
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_rx.h
+@@ -28,7 +28,7 @@
+ #define EDMA_RXDESC_SEC_DESC(R, i)	EDMA_GET_SDESC(R, i, \
+ 						struct edma_rxdesc_sec)
+ 
+-#define EDMA_RX_RING_SIZE	2048
++#define EDMA_RX_RING_SIZE	512
+ 
+ #define EDMA_RX_RING_SIZE_MASK	(EDMA_RX_RING_SIZE - 1)
+ #define EDMA_RX_RING_ID_MASK		0x1F
