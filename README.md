@@ -312,7 +312,7 @@ re-checked at r38486):
 | Build, TFTP initramfs boot | working (initramfs must be zstd, U-Boot unpacks ≤ 64 MiB). `configs/cudy-wr11000-initramfs.config` builds a minimal xz one without Wi-Fi (LAN, DHCP, SSH, LuCI flash page) - booted and used to sysupgrade on 2026-11-17 |
 | NAND sysupgrade and boot from NAND | working: from stock, removing `ubi_rootfs`, and from a `rootfs` slot that had been `ubiformat`-ed after a bad restore. The `platform.sh` fallback for a slot that will not attach has not been exercised yet |
 | ath12k regulatory at boot | fixed (patch 992, r38486): each radio now logs one `no reg rules for alpha2 00 (phy N, status 0), keeping current regd` at ~21-23 s instead of a WARN at `wmi.c:7097`. The "00" is cfg80211's boot-time world hint: `iw reg get` shows `global` at 00 while the self-managed phy is already `US`, and netifd later sets `US`. Harmless |
-| QCA8386 / DSA: WAN + 3 LAN at 1 Gbit/s, 2.5G CPU link | working, including cold boots from NAND (patches 0463, 0465, 0466). The `rcg didn't update its configuration` WARN on the CPU port tx clock is gone since r38486 |
+| QCA8386 / DSA: WAN + 3 LAN, 2.5G CPU link | working (lan1 re-tested at 2.5 Gbit/s at r38676), including cold boots from NAND (patches 0463, 0465, 0466). The `rcg didn't update its configuration` WARN on the CPU port tx clock is gone since r38486 |
 | Wi-Fi 2.4 / 5 / 6 GHz, MLO AP | working, 5 GHz DFS at 160 MHz, 6 GHz at 320 MHz (country US). Re-checked at r38486: channel 100 / EHT160 ran its 60 s CAC and came up |
 | U-Boot env in preinit | cosmetic, upstream: preinit prints `Cannot parse config file '/etc/fw_env.config'` and `Failed to find NVMEM device`. `10_indicate_preinit` runs `board.d` (and so `05_fw_defaults` -> `fw_printenv`) before `82_config_generate` has run `30_uboot-envtools`, and since upstream 220bdab34e `board_detect` reuses that early `/tmp/board.json`, so `owrt_*` env defaults are never applied on first boot on any board that sets up preinit networking from `board.d`. No effect here: the stock env is empty (U-Boot: "bad CRC, using default environment"). Not fixed locally |
 | Wi-Fi MACs from bdinfo | working, same as stock |
@@ -320,7 +320,7 @@ re-checked at r38486):
 | LEDs / buttons | LEDs working: every LED checked by hand at r38502. Buttons working: WPS (GPIO 35) and reset (GPIO 30) both deliver press and release events to `/etc/rc.button/` (checked with a `hotplug.d/button` logger). WPS pairing itself needs a full wpad; `wpad-basic-mbedtls` has no WPS |
 | Return to stock | working with `wr11000-restore-stock.ps1` (`ubiformat`): VERIFIED, then stock attaches with no ECC errors and mounts its overlay. The `.sh` version is not tested yet. The old `mtd write` restore corrupted the UBI (see Install) |
 | Switch tag / PPE Rx hashing | working (r38676): the switch uses the typed Atheros header (`qca-typed`, see [Performance](#performance)), so received traffic is hashed over all four EDMA Rx rings. WAN, LAN and DHCP re-tested |
-| PPE flow offload | **untested**: with `qca-typed` the PPE now parses the frames, but they arrive on virtual ports 64-71, which the offload patches do not know. Leave hardware flow offloading off |
+| PPE flow offload | not supported, not needed: the offload code declines flows out of a `qca-typed` switch port (`ppe_offload: declined - odev=wan tagger 35 unsupported`) and Wi-Fi is never offloaded, so `flow_offloading_hw=1` does nothing (checked at r38676: same 2.04 / 2.21 Gbit/s routing with it on, no errors). Software flow offloading (`flow_offloading=1`) routes LAN <-> WAN at 2.0-2.2 Gbit/s (see [Performance](#performance)); keep it on and leave `flow_offloading_hw` off |
 | Performance defaults | packet steering (`packet_steering 2`, `steering_flows 128`) by `uci-defaults/97-cudy-wr11000-defaults`, the PPE ports steered to CPUs 1-3, and the ath12k interrupts pinned (see [Performance](#performance)); no irqbalance. Verified at r38676 |
 
 ## Performance
@@ -343,6 +343,12 @@ client (a Wi-Fi 7 phone):
   1.0-1.3 Gbit/s down and 2.0 Gbit/s up (the 2.5G wired limit). Download is
   now bound on the Wi-Fi side (ath12k / QCN9224 Tx and the link, no core
   saturated), not by Ethernet receive.
+- **Routing.** A 2.5G laptop on lan1 to the server on the WAN side, with
+  software flow offloading (`flow_offloading=1`), 4 TCP flows: 2.04 Gbit/s
+  up and 2.21 Gbit/s down (line rate is about 2.35), busiest core 74%. At
+  1 Gbit/s both directions ran at line rate with or without it, the busiest
+  core at 22% with it and 67% without. The PPE hardware offload is not
+  needed for this.
 
 ## Files added or changed for this device
 
