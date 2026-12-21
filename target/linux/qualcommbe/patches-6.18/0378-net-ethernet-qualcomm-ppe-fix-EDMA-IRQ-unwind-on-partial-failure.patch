@@ -46,9 +46,9 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  		}
 +		txcmpl_irqs++;
  
- 		pr_debug("TXCMPL ring: %d IRQ:%d request success: %s\n",
- 			 txcmpl->ring_start + i,
-@@ -449,7 +450,7 @@ static int edma_irq_register(void)
+ 		/* Each Tx completion ring serves the Tx descriptor ring of one
+ 		 * core (see edma_cfg_tx_fill_per_port_tx_map()), so steer its
+@@ -457,7 +458,7 @@ static int edma_irq_register(void)
  				       GFP_KERNEL);
  	if (!edma_rxdesc_irq_name) {
  		ret = -ENOMEM;
@@ -57,7 +57,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  	}
  
  	for (i = 0; i < rx->num_rings; i++) {
-@@ -457,7 +458,7 @@ static int edma_irq_register(void)
+@@ -465,7 +466,7 @@ static int edma_irq_register(void)
  						  GFP_KERNEL);
  		if (!edma_rxdesc_irq_name[i]) {
  			ret = -ENOMEM;
@@ -66,7 +66,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  		}
  
  		snprintf(edma_rxdesc_irq_name[i], 20, "rxdesc_%d",
-@@ -472,8 +473,9 @@ static int edma_irq_register(void)
+@@ -480,8 +481,9 @@ static int edma_irq_register(void)
  		if (ret) {
  			pr_err("RXDESC ring IRQ:%d request failed\n",
  			       edma_ctx->intr_info.intr_rx[i]);
@@ -77,7 +77,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  
  		/* Each Rx desc ring serves the PPE queues of one core (see
  		 * edma_cfg_rx_rps_hash_map()), so steer its interrupt to that
-@@ -495,34 +497,32 @@ static int edma_irq_register(void)
+@@ -503,35 +505,33 @@ static int edma_irq_register(void)
  	if (ret) {
  		pr_err("MISC IRQ:%d request failed\n",
  		       edma_ctx->intr_info.intr_misc);
@@ -110,6 +110,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
 +txcmpl_irq_fail:
 +	for (i = 0; i < txcmpl_irqs; i++) {
  		synchronize_irq(edma_ctx->intr_info.intr_txcmpl[i]);
+ 		irq_update_affinity_hint(edma_ctx->intr_info.intr_txcmpl[i], NULL);
  		free_irq(edma_ctx->intr_info.intr_txcmpl[i],
  			 (void *)&edma_ctx->txcmpl_rings[i]);
  	}
