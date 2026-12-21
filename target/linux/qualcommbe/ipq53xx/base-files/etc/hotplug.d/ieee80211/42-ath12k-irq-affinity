@@ -9,7 +9,7 @@
 #
 # IPQ5332 (AHB, 2.4 GHz): the Rx rings go one per core; the Tx completion
 # rings that carry traffic (1 and 4) go to CPU2 and CPU3, rings 2 and 3
-# see almost nothing and share CPU1.
+# see almost nothing and share CPU1, with the monitor destination ring.
 #
 # QCN9274 (PCIe, 5 and 6 GHz): ath12k uses 16 MSI vectors, 3-7 for the
 # copy engines and 8-15 for the datapath groups, and the IRQ of vector N
@@ -57,6 +57,11 @@ pin_named wbm2host-tx-completions-ring1 2
 pin_named wbm2host-tx-completions-ring2 1
 pin_named wbm2host-tx-completions-ring3 1
 pin_named wbm2host-tx-completions-ring4 3
+
+# The monitor destination ring fires for every PPDU the 2.4 GHz radio
+# hears (ath12k enables it at start for RSSI and airtime stats), a few
+# hundred times a second; keep it off CPU0 with the other light rings.
+pin_named rxdma2host-monitor-destination-mac1 1
 
 # QCN9274 PCIe radios: "vector:cpu"
 for dev in /sys/bus/pci/drivers/ath12k_wifi7_pci/*/msi_irqs; do
