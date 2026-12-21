@@ -9,8 +9,8 @@ Target `qualcommbe/ipq53xx`, kernel 6.18, profile **Cudy WR11000**
 > kept in this repository), and the GL-BE9300/BE6500 ports in this tree. Use a serial console and back
 > up the whole NAND (above all `0:ART`) before writing anything.
 
-**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-19
-(`571bfe7348`, Linux 6.18.68, GCC 15.3.0) plus commits for the
+**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-20
+(`56161168d7`, r39619, Linux 6.18.68, GCC 15.3.0) plus commits for the
 qualcommbe/ipq53xx + GL-BE9300 work rebased from the flint3-be9300 tree,
 this port, and the fixes the base needed. What was dropped because main
 already has it, and what still needs porting, is listed in those commit
@@ -21,9 +21,13 @@ were first obtained on Linux 6.18.39, and re-tested at r38519 (main of
 2026-11-19, Linux 6.18.64): NAND install, UBI attach without ECC errors,
 all three radios and an MLO client. On 2026-12-19 the branch was rebased
 onto main of that day, its patches refreshed and those main now carries
-dropped, and built as r38676: NAND sysupgrade, WAN and LAN with DHCP, and a
-6 GHz 320 MHz client were re-tested, together with the throughput work in
-[Performance](#performance).
+dropped, and built as r39552 (`571bfe7348`): NAND sysupgrade, WAN and LAN
+with DHCP, and a 6 GHz 320 MHz client were re-tested, together with the
+throughput work in [Performance](#performance). On 2026-12-20 it was rebased
+onto main of that day, whose EDMA Tx completion interrupt placement
+replaced part of patch 0379, and built as r39619: NAND sysupgrade, WAN, LAN and Wi-Fi, the interrupt
+placement and the `qca-typed` switch header were re-checked, with a clean
+boot log.
 
 ## Hardware
 
@@ -140,14 +144,14 @@ through nvmem; LAN uses the base and WAN uses base + 1 (`board.d/02_network`).
 ## Prebuilt images
 
 If you do not want to build, `docs/cudy-wr11000/` has the two images
-below, built from this branch at `r38676` (2026-12-19). The sysupgrade image
-is the one installed and tested on 2026-12-19 (see Status); the initramfs
+below, built from this branch at `r39619` (2026-12-20). The sysupgrade image
+is the one installed and tested on 2026-12-20 (see Status); the initramfs
 was rebuilt from its config but not booted again:
 
 | File | Use | Built from | SHA-256 |
 |---|---|---|---|
-| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `6185269729171a4c656b72509159ea96c774d7763819eb309ba56a5fbe219a61` |
-| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus zram swap, nlbwmon and the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `1d751ee38f5a354f4c2257ca40e9d72badf06f33ceedd434fcdb727b5f0155c7` |
+| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `a717cf9d1ef49690b5facdfc66b85312ef8d7ea93d8a73beaeb6b2f7aed32786` |
+| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus zram swap and the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `5c7754e26f259bbabbb4701d34bd0711d574f8c69dd6161682621eb7dd7cf15a` |
 
 Check them first (`sha256sum wr11000_*`), then follow
 [First boot](#first-boot-ram-only-nothing-written),
@@ -311,21 +315,21 @@ re-checked at r38486):
 |---|---|
 | Build, TFTP initramfs boot | working (initramfs must be zstd, U-Boot unpacks ≤ 64 MiB). `configs/cudy-wr11000-initramfs.config` builds a minimal xz one without Wi-Fi (LAN, DHCP, SSH, LuCI flash page) - booted and used to sysupgrade on 2026-11-17 |
 | NAND sysupgrade and boot from NAND | working: from stock, removing `ubi_rootfs`, and from a `rootfs` slot that had been `ubiformat`-ed after a bad restore. The `platform.sh` fallback for a slot that will not attach has not been exercised yet |
-| ath12k regulatory at boot | fixed (patch 992, r38486): each radio now logs one `no reg rules for alpha2 00 (phy N, status 0), keeping current regd` at ~21-23 s instead of a WARN at `wmi.c:7097`. The "00" is cfg80211's boot-time world hint: `iw reg get` shows `global` at 00 while the self-managed phy is already `US`, and netifd later sets `US`. Harmless |
-| QCA8386 / DSA: WAN + 3 LAN, 2.5G CPU link | working (lan1 re-tested at 2.5 Gbit/s at r38676), including cold boots from NAND (patches 0463, 0465, 0466). The `rcg didn't update its configuration` WARN on the CPU port tx clock is gone since r38486 |
+| ath12k regulatory at boot | fixed (patch 992, r38486): each radio now logs one `no reg rules for alpha2 00 (phy N, status 0), keeping current regd` at ~21-23 s instead of a WARN at `wmi.c:7097`. The "00" is cfg80211's boot-time world hint: `iw reg get` shows `global` at 00 while the self-managed phy is already `US`, and netifd later sets `US`. Harmless. Since r39552 the firmware no longer sends that empty event and the line does not appear at all; the patch stays as a guard |
+| QCA8386 / DSA: WAN + 3 LAN, 2.5G CPU link | working (lan1 re-tested at 2.5 Gbit/s at r39552), including cold boots from NAND (patches 0463, 0465, 0466). The `rcg didn't update its configuration` WARN on the CPU port tx clock is gone since r38486 |
 | Wi-Fi 2.4 / 5 / 6 GHz, MLO AP | working, 5 GHz DFS at 160 MHz, 6 GHz at 320 MHz (country US). Re-checked at r38486: channel 100 / EHT160 ran its 60 s CAC and came up |
 | U-Boot env in preinit | cosmetic, upstream: preinit prints `Cannot parse config file '/etc/fw_env.config'` and `Failed to find NVMEM device`. `10_indicate_preinit` runs `board.d` (and so `05_fw_defaults` -> `fw_printenv`) before `82_config_generate` has run `30_uboot-envtools`, and since upstream 220bdab34e `board_detect` reuses that early `/tmp/board.json`, so `owrt_*` env defaults are never applied on first boot on any board that sets up preinit networking from `board.d`. No effect here: the stock env is empty (U-Boot: "bad CRC, using default environment"). Not fixed locally |
 | Wi-Fi MACs from bdinfo | working, same as stock |
 | MLO client (STA) | working on 6 GHz alone, 5 + 6 GHz and 2.4 + 5 + 6 GHz, including reconnects (r38493). With links on both QCN9224 radios every station statistics call used to fail (`not found vif for vdev id 1`, `failed to pull fw stats: -71`, 1 s timeout); fixed by patch 994, which looks the vdev up across the chip |
 | LEDs / buttons | LEDs working: every LED checked by hand at r38502. Buttons working: WPS (GPIO 35) and reset (GPIO 30) both deliver press and release events to `/etc/rc.button/` (checked with a `hotplug.d/button` logger). WPS pairing itself needs a full wpad; `wpad-basic-mbedtls` has no WPS |
 | Return to stock | working with `wr11000-restore-stock.ps1` (`ubiformat`): VERIFIED, then stock attaches with no ECC errors and mounts its overlay. The `.sh` version is not tested yet. The old `mtd write` restore corrupted the UBI (see Install) |
-| Switch tag / PPE Rx hashing | working (r38676): the switch uses the typed Atheros header (`qca-typed`, see [Performance](#performance)), so received traffic is hashed over all four EDMA Rx rings. WAN, LAN and DHCP re-tested |
-| PPE flow offload | not supported, not needed: the offload code declines flows out of a `qca-typed` switch port (`ppe_offload: declined - odev=wan tagger 35 unsupported`) and Wi-Fi is never offloaded, so `flow_offloading_hw=1` does nothing (checked at r38676: same 2.04 / 2.21 Gbit/s routing with it on, no errors). Software flow offloading (`flow_offloading=1`) routes LAN <-> WAN at 2.0-2.2 Gbit/s (see [Performance](#performance)); keep it on and leave `flow_offloading_hw` off |
-| Performance defaults | packet steering (`packet_steering 2`, `steering_flows 128`) by `uci-defaults/97-cudy-wr11000-defaults`, the PPE ports steered to CPUs 1-3, and the ath12k interrupts pinned (see [Performance](#performance)); no irqbalance. Verified at r38676 |
+| Switch tag / PPE Rx hashing | working (r39552): the switch uses the typed Atheros header (`qca-typed`, see [Performance](#performance)), so received traffic is hashed over all four EDMA Rx rings. WAN, LAN and DHCP re-tested |
+| PPE flow offload | not supported, not needed: the offload code declines flows out of a `qca-typed` switch port (`ppe_offload: declined - odev=wan tagger 35 unsupported`) and Wi-Fi is never offloaded, so `flow_offloading_hw=1` does nothing (checked at r39552: same 2.04 / 2.21 Gbit/s routing with it on, no errors). Software flow offloading (`flow_offloading=1`) routes LAN <-> WAN at 2.0-2.2 Gbit/s (see [Performance](#performance)); keep it on and leave `flow_offloading_hw` off |
+| Performance defaults | packet steering (`packet_steering 2`, `steering_flows 128`) by `uci-defaults/97-cudy-wr11000-defaults`, the PPE ports steered to CPUs 1-3, and the ath12k interrupts pinned (see [Performance](#performance)); no irqbalance. Verified at r39552 |
 
 ## Performance
 
-Measured on 2026-12-19 (r38676), wired 10 GbE server to a 6 GHz 320 MHz
+Measured on 2026-12-19 (r39552), wired 10 GbE server to a 6 GHz 320 MHz
 client (a Wi-Fi 7 phone):
 
 - **Switch tag.** With QCA's 2-byte header the PPE cannot find the IP header
@@ -335,8 +339,11 @@ client (a Wi-Fi 7 phone):
   header). The PPE strips it and gives switch port N the virtual source
   port 64 + N, and the EDMA Rx path puts the header back for DSA (patches
   0468, 0469). All four Rx rings now carry traffic.
-- **Interrupts.** `hotplug.d/ieee80211/42-ath12k-irq-affinity` spreads the
-  ath12k datapath and copy-engine interrupts of both chips off CPU0;
+- **Interrupts.** The EDMA driver places Rx ring i and Tx completion ring i
+  on CPU i (patch 0379 and main's 0372).
+  `hotplug.d/ieee80211/42-ath12k-irq-affinity` spreads the ath12k datapath
+  and copy-engine interrupts of both chips off CPU0, the 2.4 GHz monitor
+  ring (always on, for RSSI and airtime) included;
   `/usr/libexec/platform/packet-steering.sh` steers the PPE ports to CPUs
   1-3. irqbalance is not used, as it would move these.
 - **Result.** Wired to Wi-Fi went from 750 Mbit/s (CPU0 at 100%) to
