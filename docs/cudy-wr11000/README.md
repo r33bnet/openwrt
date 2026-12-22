@@ -119,11 +119,21 @@ Both radios run ath12k's low-memory profile (`qcom,ath12k-fw-memory-mode =
 9 vdevs and 128 clients per chip - the same limits stock firmware uses
 (`[512M]` in `QCA5332_i.ini`). Upstream ath12k hard-codes the default
 profile for the integrated radio; patch 993 makes it follow the DT property
-like PCI does. The sysupgrade config also adds `zram-swap`. Before these
-changes Linux had 368 MiB and about 26 MiB available after 2 h with three
-APs and an MLO client; at r38491 it has 381 MiB, and 30 min into the same
-test about 100 MiB free and 115 MiB available, with the 190 MiB zram swap
-still unused.
+like PCI does. Before these changes Linux had 368 MiB and about 26 MiB
+available after 2 h with three APs and an MLO client; at r38491 it has
+381 MiB.
+
+ath12k (both radios) and EDMA took their Rx ring buffers from the shared
+page fragment cache, where a buffer waiting in a ring keeps a whole 32 KiB
+page allocated once the other fragments of that page are freed. Under
+traffic the rings pinned close to 300 MiB, and after a few hours the OOM
+killer took down `hostapd`, `netifd` and `dnsmasq`: no Wi-Fi, no DHCP, only
+a static IP on a LAN port still worked. Patches 995 and 0470 allocate the
+ring buffers from slab instead, and 996 and 0470 shrink the rings (ath12k
+Rx refill 2048 entries in the low-memory profile, EDMA Rx 512). In a 25 h
+soak test with Wi-Fi and LAN clients, free memory stayed at about 140 MiB
+and kernel memory flat, with LAN and Wi-Fi throughput unchanged, so the
+sysupgrade config no longer adds `zram-swap`.
 
 **Wi-Fi.**
 
@@ -151,7 +161,7 @@ was rebuilt from its config but not booted again:
 | File | Use | Built from | SHA-256 |
 |---|---|---|---|
 | `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `a717cf9d1ef49690b5facdfc66b85312ef8d7ea93d8a73beaeb6b2f7aed32786` |
-| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus zram swap and the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `5c7754e26f259bbabbb4701d34bd0711d574f8c69dd6161682621eb7dd7cf15a` |
+| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `5c7754e26f259bbabbb4701d34bd0711d574f8c69dd6161682621eb7dd7cf15a` |
 
 Check them first (`sha256sum wr11000_*`), then follow
 [First boot](#first-boot-ram-only-nothing-written),
@@ -370,6 +380,7 @@ target/linux/qualcommbe/patches-6.18/0466-net-pcs-qcom-ipq9574-provide-uniphy-50
 target/linux/qualcommbe/patches-6.18/0465-clk-qcom-nsscc-qca8k-wait-after-releasing-reset.patch
 target/linux/qualcommbe/patches-6.18/0468-net-dsa-tag_qca-add-a-typed-four-byte-variant.patch   new
 target/linux/qualcommbe/patches-6.18/0469-net-ethernet-qualcomm-ppe-parse-the-typed-Atheros-header.patch   new
+target/linux/qualcommbe/patches-6.18/0470-net-ethernet-qualcomm-ppe-allocate-Rx-fill-buffers-from-slab.patch   new
 target/linux/qualcommbe/ipq53xx/config-default                        CONFIG_NET_DSA_QCA8386=y
 target/linux/generic/config-6.18                                      # CONFIG_NET_DSA_QCA8386 is not set
 target/linux/qualcommbe/image/ipq53xx.mk                              Device/cudy_wr11000, Build/fit-arm32-uboot
@@ -384,6 +395,8 @@ package/kernel/mac80211/patches/ath12k/991-wifi-ath12k-track-country-sent-to-fir
 package/kernel/mac80211/patches/ath12k/992-wifi-ath12k-keep-regd-on-reg-event-without-rules.patch   new
 package/kernel/mac80211/patches/ath12k/993-wifi-ath12k-select-AHB-memory-mode-like-PCI.patch   new
 package/kernel/mac80211/patches/ath12k/994-wifi-ath12k-skip-rssi-chain-stats-for-unknown-vdevs.patch   new
+package/kernel/mac80211/patches/ath12k/995-wifi-ath12k-allocate-Rx-ring-buffers-from-slab.patch   new
+package/kernel/mac80211/patches/ath12k/996-wifi-ath12k-size-the-Rx-refill-ring-per-memory-profile.patch   new
 target/linux/qualcommbe/ipq53xx/base-files/lib/upgrade/platform.sh     (BE6500 helper renamed remove_oem_ubi_rootfs)
 package/boot/uboot-tools/uboot-envtools/files/qualcommbe_ipq53xx
 package/firmware/ipq-wifi/Makefile, src/board-cudy_wr11000.{ipq5332,qcn9274}
