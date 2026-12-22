@@ -1,0 +1,171 @@
+From: OpenWrt WR11000 port
+Subject: [PATCH] net: ethernet: qualcomm: ppe: size the Rx rings by system
+ memory
+
+The Rx fill and Rx descriptor rings have a fixed 2048 entries, and each
+fill ring is kept posted with buffers of about 2 KiB: 4 rings hold 8192
+buffers. That suits the 1 GiB and larger IPQ95xx and IPQ53xx boards but
+is a large share of a 512 MiB board, where Linux gets under 400 MiB and
+the ath12k radios already run their LOW_512_M profile.
+
+Pick the ring size at setup: 512 entries when the system has less than
+512 MiB of RAM, the same test ath12k uses for its low-memory profile,
+and 2048 otherwise. The index arithmetic masked with the fixed
+EDMA_RX_RING_SIZE_MASK now uses the ring's own count, which stays a
+power of two. The size is logged once at setup.
+
+On the Cudy WR11000 (381 MiB for Linux) this posts 2048 buffers instead
+of 8192, with no change in LAN or Wi-Fi throughput.
+
+---
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_cfg_rx.c
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_cfg_rx.c
+@@ -9,10 +9,12 @@
+ #include <linux/cpumask.h>
+ #include <linux/dma-mapping.h>
+ #include <linux/kernel.h>
++#include <linux/mm.h>
+ #include <linux/mutex.h>
+ #include <linux/netdevice.h>
+ #include <linux/printk.h>
+ #include <linux/regmap.h>
++#include <linux/sizes.h>
+ #include <linux/skbuff.h>
+ 
+ #include "edma.h"
+@@ -454,7 +456,7 @@
+ 		/* Get RxFill descriptor */
+ 		rxfill_desc = EDMA_RXFILL_DESC(rxfill_ring, cons_idx);
+ 
+-		cons_idx = (cons_idx + 1) & EDMA_RX_RING_SIZE_MASK;
++		cons_idx = (cons_idx + 1) & (rxfill_ring->count - 1);
+ 
+ 		/* Get skb from opaque */
+ 		skb = (struct sk_buff *)EDMA_RXFILL_OPAQUE_GET(rxfill_desc);
+@@ -541,7 +543,7 @@
+ 		struct sk_buff *skb;
+ 
+ 		/* Update consumer index */
+-		cons_idx = (cons_idx + 1) & EDMA_RX_RING_SIZE_MASK;
++		cons_idx = (cons_idx + 1) & (rxdesc_ring->count - 1);
+ 
+ 		/* Get opaque from Rxdesc */
+ 		skb = (struct sk_buff *)EDMA_RXDESC_OPAQUE_GET(rxdesc_pri);
+@@ -575,8 +577,25 @@
+ 	rxdesc_ring->sdma = (dma_addr_t)0;
+ }
+ 
++/* Each Rx fill ring keeps all but one of its entries posted with buffers
++ * of about 2 KiB: 4 rings of 2048 hold 8192 buffers. On a system with
++ * less than 512 MiB of RAM use 512-entry rings, as ath12k's LOW_512_M
++ * profile shrinks its own rings there.
++ */
++static u32 edma_cfg_rx_ring_size(void)
++{
++	struct sysinfo si;
++
++	si_meminfo(&si);
++	if ((u64)si.totalram * si.mem_unit < SZ_512M)
++		return EDMA_RX_RING_SIZE_LOW_MEM;
++
++	return EDMA_RX_RING_SIZE;
++}
++
+ static int edma_cfg_rx_rings_setup(void)
+ {
++	u32 ring_size = edma_cfg_rx_ring_size();
+ 	struct edma_hw_info *hw_info = edma_ctx->hw_info;
+ 	struct edma_ring_info *rxfill = hw_info->rxfill;
+ 	struct edma_ring_info *rx = hw_info->rx;
+@@ -605,7 +624,7 @@
+ 		struct edma_rxfill_ring *rxfill_ring = NULL;
+ 
+ 		rxfill_ring = &edma_ctx->rxfill_rings[ring_idx];
+-		rxfill_ring->count = EDMA_RX_RING_SIZE;
++		rxfill_ring->count = ring_size;
+ 		rxfill_ring->ring_id = rxfill->ring_start + ring_idx;
+ 		rxfill_ring->alloc_size = alloc_size;
+ 		rxfill_ring->buf_len = buf_len;
+@@ -629,7 +648,7 @@
+ 		u32 ret;
+ 
+ 		rxdesc_ring = &edma_ctx->rx_rings[ring_idx];
+-		rxdesc_ring->count = EDMA_RX_RING_SIZE;
++		rxdesc_ring->count = ring_size;
+ 		rxdesc_ring->ring_id = rx->ring_start + ring_idx;
+ 
+ 		if (queue_id > EDMA_CPU_PORT_QUEUE_MAX(EDMA_RX_QUEUE_START)) {
+@@ -660,8 +679,8 @@
+ 		}
+ 	}
+ 
+-	pr_debug("Rx descriptor count for Rx desc and Rx fill rings : %d\n",
+-		 EDMA_RX_RING_SIZE);
++	dev_info(edma_ctx->ppe_dev->dev, "%u entries per Rx fill and Rx descriptor ring\n",
++		 ring_size);
+ 
+ 	return 0;
+ 
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
+@@ -105,7 +105,7 @@
+ #endif
+ 		EDMA_RXFILL_PACKET_LEN_SET(rxfill_desc,
+ 					   (u32)(buf_len) & EDMA_RXFILL_BUF_SIZE_MASK);
+-		prod_idx = (prod_idx + 1) & EDMA_RX_RING_SIZE_MASK;
++		prod_idx = (prod_idx + 1) & (rxfill_ring->count - 1);
+ 		num_alloc++;
+ 
+ 		EDMA_RXFILL_ENDIAN_SET(rxfill_desc);
+@@ -503,6 +503,7 @@
+ 	struct edma_rxdesc_pri *next_rxdesc_pri;
+ 	struct regmap *regmap = ppe_dev->regmap;
+ 	struct device *dev = ppe_dev->dev;
++	u32 ring_mask = rxdesc_ring->count - 1;
+ 	u32 prod_idx, cons_idx, end_idx;
+ 	u32 work_to_do, work_done = 0;
+ 	struct sk_buff *next_skb;
+@@ -518,7 +519,7 @@
+ 		regmap_read(regmap, reg, &prod_idx);
+ 		prod_idx = prod_idx & EDMA_RXDESC_PROD_IDX_MASK;
+ 		work_to_do = EDMA_DESC_AVAIL_COUNT(prod_idx,
+-						   cons_idx, EDMA_RX_RING_SIZE);
++						   cons_idx, rxdesc_ring->count);
+ 		rxdesc_ring->work_leftover = work_to_do;
+ 	}
+ 
+@@ -526,7 +527,7 @@
+ 		work_to_do = budget;
+ 
+ 	rxdesc_ring->work_leftover -= work_to_do;
+-	end_idx = (cons_idx + work_to_do) & EDMA_RX_RING_SIZE_MASK;
++	end_idx = (cons_idx + work_to_do) & ring_mask;
+ 	next_rxdesc_pri = EDMA_RXDESC_PRI_DESC(rxdesc_ring, cons_idx);
+ 
+ 	/* Get opaque from RXDESC. */
+@@ -551,7 +552,7 @@
+ 			dma_unmap_page(dev, dma_addr, PAGE_SIZE, DMA_FROM_DEVICE);
+ 
+ 		/* Update consumer index. */
+-		cons_idx = (cons_idx + 1) & EDMA_RX_RING_SIZE_MASK;
++		cons_idx = (cons_idx + 1) & ring_mask;
+ 
+ 		/* Get the next Rx descriptor and its skb. The skb must advance
+ 		 * together with the descriptor on every path through this loop:
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.h
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_rx.h
+@@ -28,9 +28,12 @@
+ #define EDMA_RXDESC_SEC_DESC(R, i)	EDMA_GET_SDESC(R, i, \
+ 						struct edma_rxdesc_sec)
+ 
+-#define EDMA_RX_RING_SIZE	2048
++/* Entries in each Rx fill and Rx descriptor ring, powers of two: the
++ * low-memory size is used below 512 MiB of RAM (edma_cfg_rx_ring_size()).
++ */
++#define EDMA_RX_RING_SIZE		2048
++#define EDMA_RX_RING_SIZE_LOW_MEM	512
+ 
+-#define EDMA_RX_RING_SIZE_MASK	(EDMA_RX_RING_SIZE - 1)
+ #define EDMA_RX_RING_ID_MASK		0x1F
+ 
+ #define EDMA_MAX_PRI_PER_CORE      8

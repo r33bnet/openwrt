@@ -1,6 +1,6 @@
 From: OpenWrt WR11000 port
 Subject: [PATCH] net: ethernet: qualcomm: ppe: allocate Rx fill buffers from
- slab and shrink the Rx rings
+ slab
 
 dev_alloc_skb() takes the Rx fill buffers from the shared per-CPU page
 fragment cache, which hands out 32 KiB pages in pieces and frees a page
@@ -12,9 +12,7 @@ buffers and the ath12k Rx rings together pinned close to 300 MiB and
 led to the OOM killer taking down hostapd, netifd and dnsmasq.
 
 Allocate the fill buffers with alloc_skb(), whose kmalloc'ed head is
-reused as soon as it is freed, and use 512-entry Rx fill and Rx
-descriptor rings: 2048 posted buffers in all, against the 8192 there
-were before. The flow control thresholds (X-OFF 32, X-ON 64) still fit.
+reused as soon as it is freed, so the rings hold what they use.
 
 ---
 --- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
@@ -34,14 +32,3 @@ were before. The flow control thresholds (X-OFF 32, X-ON 64) still fit.
  		if (unlikely(!skb)) {
  			u64_stats_update_begin(&rxfill_stats->syncp);
  			++rxfill_stats->alloc_failed;
---- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.h
-+++ b/drivers/net/ethernet/qualcomm/ppe/edma_rx.h
-@@ -28,7 +28,7 @@
- #define EDMA_RXDESC_SEC_DESC(R, i)	EDMA_GET_SDESC(R, i, \
- 						struct edma_rxdesc_sec)
- 
--#define EDMA_RX_RING_SIZE	2048
-+#define EDMA_RX_RING_SIZE	512
- 
- #define EDMA_RX_RING_SIZE_MASK	(EDMA_RX_RING_SIZE - 1)
- #define EDMA_RX_RING_ID_MASK		0x1F

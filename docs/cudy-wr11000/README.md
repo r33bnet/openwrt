@@ -129,8 +129,9 @@ page allocated once the other fragments of that page are freed. Under
 traffic the rings pinned close to 300 MiB, and after a few hours the OOM
 killer took down `hostapd`, `netifd` and `dnsmasq`: no Wi-Fi, no DHCP, only
 a static IP on a LAN port still worked. Patches 995 and 0470 allocate the
-ring buffers from slab instead, and 996 and 0470 shrink the rings (ath12k
-Rx refill 2048 entries in the low-memory profile, EDMA Rx 512). In a 25 h
+ring buffers from slab instead, and 996 and 0471 shrink the rings (ath12k
+Rx refill 2048 entries in the low-memory profile, EDMA Rx 512 below
+512 MiB of RAM). In a 25 h
 soak test with Wi-Fi and LAN clients, free memory stayed at about 140 MiB
 and kernel memory flat, with LAN and Wi-Fi throughput unchanged, so the
 sysupgrade config no longer adds `zram-swap`.
@@ -381,6 +382,7 @@ target/linux/qualcommbe/patches-6.18/0465-clk-qcom-nsscc-qca8k-wait-after-releas
 target/linux/qualcommbe/patches-6.18/0468-net-dsa-tag_qca-add-a-typed-four-byte-variant.patch   new
 target/linux/qualcommbe/patches-6.18/0469-net-ethernet-qualcomm-ppe-parse-the-typed-Atheros-header.patch   new
 target/linux/qualcommbe/patches-6.18/0470-net-ethernet-qualcomm-ppe-allocate-Rx-fill-buffers-from-slab.patch   new
+target/linux/qualcommbe/patches-6.18/0471-net-ethernet-qualcomm-ppe-size-the-Rx-rings-by-system-memory.patch   new
 target/linux/qualcommbe/ipq53xx/config-default                        CONFIG_NET_DSA_QCA8386=y
 target/linux/generic/config-6.18                                      # CONFIG_NET_DSA_QCA8386 is not set
 target/linux/qualcommbe/image/ipq53xx.mk                              Device/cudy_wr11000, Build/fit-arm32-uboot
