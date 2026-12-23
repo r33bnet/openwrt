@@ -263,6 +263,16 @@
 		reg = <0>;
 		#address-cells = <1>;
 		#size-cells = <1>;
+		/*
+		 * Quad I/O: all four data lines are muxed in qspi_nand_pins,
+		 * and the GD5F1GM7RE has a QE bit. Uses the QPIC quad-mode
+		 * backport (generic 438-0x). Verified on this board: every
+		 * partition reads back identical to single mode, quad-written
+		 * data reads back in single mode, and stock U-Boot boots a
+		 * kernel written in quad mode. Reads are about twice as fast.
+		 */
+		spi-tx-bus-width = <4>;
+		spi-rx-bus-width = <4>;
 		nand-ecc-engine = <&qpic_nand>;
 		nand-ecc-strength = <8>;
 		nand-ecc-step-size = <512>;
