@@ -34,13 +34,46 @@ remove_oem_ubi_rootfs() {
 	}
 }
 
+# Cudy WR11000: rootfs_data lives on rootfs_1, the stock firmware's second
+# slot, which OpenWrt never boots; rootfs keeps only kernel and rootfs.
+# Clear rootfs_1 of the stock firmware, and drop the rootfs_data that
+# older builds kept on rootfs, so that exactly one rootfs_data is left.
+# lib/preinit/25_cudy_wr11000_rootfs_1 attaches rootfs_1 at boot.
+wr11000_prepare_rootfs_1() {
+	local ubidev
+	local ubivol
+	local name
+
+	ubidev=$(nand_find_ubi rootfs)
+	if [ -n "$ubidev" ]; then
+		ubivol=$(nand_find_volume "$ubidev" rootfs_data)
+		[ -z "$ubivol" ] || {
+			echo "Removing rootfs_data from rootfs, it moves to rootfs_1"
+			ubirmvol "/dev/$ubidev" --name=rootfs_data || return 1
+		}
+	fi
+
+	# Attaches rootfs_1, and ubiformats it if it will not attach.
+	ubidev=$(nand_attach_ubi rootfs_1) || return 1
+	for ubivol in /sys/class/ubi/"$ubidev"_*; do
+		[ -e "$ubivol/name" ] || continue
+		name=$(cat "$ubivol/name")
+		# nand_do_upgrade recreates rootfs_data itself.
+		[ "$name" = rootfs_data ] && continue
+		echo "Removing $name from rootfs_1"
+		ubirmvol "/dev/$ubidev" --name="$name" || return 1
+	done
+}
+
 platform_do_upgrade() {
 	case "$(board_name)" in
 	cudy,wr11000)
 		# Stock QSDK firmware leaves an "ubi_rootfs" volume behind that
 		# would eat the space nand_do_upgrade needs for rootfs_data.
 		CI_UBIPART="rootfs"
+		CI_DATA_UBIPART="rootfs_1"
 		remove_oem_ubi_rootfs || return 1
+		wr11000_prepare_rootfs_1 || return 1
 		nand_do_upgrade "$1"
 		;;
 	gl.inet,gl-be6500)
