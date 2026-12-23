@@ -112,6 +112,18 @@ U-Boot reads the UBI volume `kernel` from `rootfs`. OpenWrt's `UbiFit` layout
 names the squashfs volume `rootfs` (not `ubi_rootfs`), so the DTS appends
 `root=/dev/ubiblock0_1`.
 
+**Flash — single-mode page I/O, quad bus.** Two stable-tree changes to the
+QPIC SPI-NAND driver between 6.18.39 and 6.18.60 left pages written by Linux
+unreadable for stock U-Boot (ECC failures on the UBI headers, no NAND boot);
+patch 0467 restores the old register sequence for this board. On top of that
+the flash runs in quad I/O (`spi-tx-bus-width`/`spi-rx-bus-width = <4>`,
+using upstream's QPIC quad-mode backport, generic 438-0x): reading a 52 MiB
+slot takes 7.3 s instead of 14.1 s, and the overlay is mounted about 1.2 s
+earlier in boot. Tested on 2026-12-23: every partition reads back
+bit-identical to single mode, data written in quad mode reads back correctly
+in single mode, and stock U-Boot boots kernels written in quad mode (CRC32 and
+SHA-1 checks pass, after a reboot and a power-on reset).
+
 **Memory.** Uses the vendor 512 MiB profile: Q6 35 MiB at `0x4a900000`, then
 m3-dump, ETR, caldb, MLO at `0x4db00000`, and no `tzapp`. The QCN9224 host
 region is the vendor's 37 MiB (`0x02500000`); the firmware uses 32.3 MiB of
@@ -364,6 +376,7 @@ re-checked at r38486):
 | Wi-Fi MACs from bdinfo | working, same as stock |
 | MLO client (STA) | working on 6 GHz alone, 5 + 6 GHz and 2.4 + 5 + 6 GHz, including reconnects (r38493). With links on both QCN9224 radios every station statistics call used to fail (`not found vif for vdev id 1`, `failed to pull fw stats: -71`, 1 s timeout); fixed by patch 994, which looks the vdev up across the chip |
 | LEDs / buttons | LEDs working: every LED checked by hand at r38502. Buttons working: WPS (GPIO 35) and reset (GPIO 30) both deliver press and release events to `/etc/rc.button/` (checked with a `hotplug.d/button` logger). WPS pairing itself needs a full wpad; `wpad-basic-mbedtls` has no WPS |
+| Quad SPI-NAND | working (2026-12-23): read-only comparison of all 24 partitions against single mode, quad-written data verified in single mode, and U-Boot boots quad-written kernels. Soak test pending |
 | Overlay on `rootfs_1` | working (2026-12-23): installed from the initramfs with `sysupgrade -n`, from an older build in two steps (the first keeps the old layout, as designed), restored with `sysupgrade -r`, files persist across reboots, and a settings-keeping sysupgrade in the new layout works. `df` shows 42.1 MiB for `/overlay` (13.6 MiB before) |
 | Return to stock | working with `wr11000-restore-stock.ps1` (`ubiformat`): VERIFIED, then stock attaches with no ECC errors and mounts its overlay. The `.sh` version is not tested yet. The old `mtd write` restore corrupted the UBI (see Install) |
 | Switch tag / PPE Rx hashing | working (r39552): the switch uses the typed Atheros header (`qca-typed`, see [Performance](#performance)), so received traffic is hashed over all four EDMA Rx rings. WAN, LAN and DHCP re-tested |
@@ -431,7 +444,8 @@ package/kernel/mac80211/patches/ath12k/993-wifi-ath12k-select-AHB-memory-mode-li
 package/kernel/mac80211/patches/ath12k/994-wifi-ath12k-skip-rssi-chain-stats-for-unknown-vdevs.patch   new
 package/kernel/mac80211/patches/ath12k/995-wifi-ath12k-allocate-Rx-ring-buffers-from-slab.patch   new
 package/kernel/mac80211/patches/ath12k/996-wifi-ath12k-size-the-Rx-refill-ring-per-memory-profile.patch   new
-target/linux/qualcommbe/ipq53xx/base-files/lib/upgrade/platform.sh     (BE6500 helper renamed remove_oem_ubi_rootfs)
+target/linux/qualcommbe/ipq53xx/base-files/lib/upgrade/platform.sh     (BE6500 helper renamed remove_oem_ubi_rootfs; rootfs_data on rootfs_1)
+target/linux/qualcommbe/ipq53xx/base-files/lib/preinit/25_cudy_wr11000_rootfs_1   new (attaches the overlay's UBI)
 package/boot/uboot-tools/uboot-envtools/files/qualcommbe_ipq53xx
 package/firmware/ipq-wifi/Makefile, src/board-cudy_wr11000.{ipq5332,qcn9274}
 docs/cudy-wr11000/                                                     this file, backup/restore scripts, prebuilt images
