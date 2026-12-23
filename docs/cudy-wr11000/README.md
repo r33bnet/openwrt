@@ -55,13 +55,16 @@ a 23 h soak test with Wi-Fi and LAN clients ran without errors.
 | 0x0b80000 | 0:APPSBL / 0:APPSBL_1 | 1.5 MiB each | U-Boot |
 | 0x0f00000 | **0:ART** | 1 MiB | radio calibration, unique per unit |
 | 0x1000000 | **bdinfo** | 256 KiB | base MAC, 6 bytes at `0xde00` |
-| 0x1040000 | **rootfs** | 52 MiB | UBI: `kernel`, `ubi_rootfs`, `rootfs_data` |
-| 0x4460000 | rootfs_1 | 52 MiB | the other firmware slot |
+| 0x1040000 | **rootfs** | 52 MiB | UBI: `kernel`, `ubi_rootfs`, `rootfs_data` (stock); `kernel`, `rootfs` (OpenWrt) |
+| 0x4460000 | rootfs_1 | 52 MiB | the other stock firmware slot; OpenWrt's `rootfs_data` |
 | 0x7880000 | rundata, debug, backup | 1 MiB each | Cudy config |
 
 The SBL swaps the names `rootfs` and `rootfs_1` when it boots the second
 slot, so `rootfs` is always the slot U-Boot is about to boot. OpenWrt only
-ever writes `rootfs`, as the stock firmware's own `ubi.mtd=rootfs` does.
+ever boots `rootfs`, as the stock firmware's own `ubi.mtd=rootfs` does.
+U-Boot reads the slot sizes from this table, so `rootfs` cannot grow; OpenWrt
+instead keeps its overlay (`rootfs_data`) in a UBI of its own on `rootfs_1`,
+which gives a 42 MiB overlay instead of 13.6 MiB.
 
 ## What this port does, and why
 
@@ -281,14 +284,35 @@ ssh root@192.168.1.1 sysupgrade -n /tmp/wr11000_sysupgrade.bin
 After the reboot it runs from NAND with OpenWrt defaults: LAN
 `192.168.1.1`, root without a password and Wi-Fi off until configured.
 
-`platform.sh` first deletes the stock `ubi_rootfs` volume — otherwise the
-52 MiB UBI is too full for `rootfs_data` — then runs the usual
-`nand_do_upgrade` on `rootfs`. The other slot (`rootfs_1`) still holds stock
-firmware. If the UBI on `rootfs` will not attach at all, `platform.sh` skips
-that step and `nand_do_upgrade` reformats the partition.
+`platform.sh` first deletes the stock `ubi_rootfs` volume from `rootfs`,
+then deletes every volume on `rootfs_1` (the stock firmware's second copy)
+and any `rootfs_data` an older OpenWrt build left on `rootfs`, then runs the
+usual `nand_do_upgrade`: `kernel` and `rootfs` go to `rootfs`, `rootfs_data`
+to `rootfs_1`. A UBI that will not attach at all is reformatted. At boot,
+`lib/preinit/25_cudy_wr11000_rootfs_1` attaches `rootfs_1`, but keeps it
+only if it holds nothing but `rootfs_data` and `rootfs` has no overlay of its
+own.
 
-**Back to stock:** only `rootfs` was changed, so write your `rootfs.bin`
-backup back to it. TFTP-boot the initramfs first (the NAND system runs from
+sysupgrade runs the `platform.sh` of the firmware that is running, not of the
+new image. Upgrading from a build without this layout therefore keeps the
+overlay on `rootfs` and the stock firmware on `rootfs_1`; run sysupgrade once
+more from the new build (or install from the initramfs) to move it. Going
+the other way, a build without this layout does not attach `rootfs_1`, so
+use `sysupgrade -n` to downgrade.
+
+To reach that overlay from the initramfs (for example to rescue a
+`sysupgrade.tgz`), attach and mount it by name. The initramfs does not
+attach `rootfs`, so `rootfs_1` becomes `ubi0` there:
+
+```sh
+ubiattach -m 20                         # mtd20 must be "rootfs_1" in /proc/mtd
+mount -t ubifs ubi0:rootfs_data /mnt
+```
+
+**Back to stock:** write your `rootfs.bin` backup back to `rootfs`. That
+is enough for stock to boot, as it always boots `rootfs`; write `rootfs_1.bin`
+back to `rootfs_1` the same way to get the stock firmware's second copy back
+too. TFTP-boot the initramfs first (the NAND system runs from
 `rootfs`), and stream the image instead of copying it to `/tmp` - it is
 52 MiB and `/tmp` is RAM. From the PC, next to the `wr11000-backup` folder:
 
@@ -340,6 +364,7 @@ re-checked at r38486):
 | Wi-Fi MACs from bdinfo | working, same as stock |
 | MLO client (STA) | working on 6 GHz alone, 5 + 6 GHz and 2.4 + 5 + 6 GHz, including reconnects (r38493). With links on both QCN9224 radios every station statistics call used to fail (`not found vif for vdev id 1`, `failed to pull fw stats: -71`, 1 s timeout); fixed by patch 994, which looks the vdev up across the chip |
 | LEDs / buttons | LEDs working: every LED checked by hand at r38502. Buttons working: WPS (GPIO 35) and reset (GPIO 30) both deliver press and release events to `/etc/rc.button/` (checked with a `hotplug.d/button` logger). WPS pairing itself needs a full wpad; `wpad-basic-mbedtls` has no WPS |
+| Overlay on `rootfs_1` | working (2026-12-23): installed from the initramfs with `sysupgrade -n`, from an older build in two steps (the first keeps the old layout, as designed), restored with `sysupgrade -r`, files persist across reboots, and a settings-keeping sysupgrade in the new layout works. `df` shows 42.1 MiB for `/overlay` (13.6 MiB before) |
 | Return to stock | working with `wr11000-restore-stock.ps1` (`ubiformat`): VERIFIED, then stock attaches with no ECC errors and mounts its overlay. The `.sh` version is not tested yet. The old `mtd write` restore corrupted the UBI (see Install) |
 | Switch tag / PPE Rx hashing | working (r39552): the switch uses the typed Atheros header (`qca-typed`, see [Performance](#performance)), so received traffic is hashed over all four EDMA Rx rings. WAN, LAN and DHCP re-tested |
 | PPE flow offload | not supported, not needed: the offload code declines flows out of a `qca-typed` switch port (`ppe_offload: declined - odev=wan tagger 35 unsupported`) and Wi-Fi is never offloaded, so `flow_offloading_hw=1` does nothing (checked at r39552: same 2.04 / 2.21 Gbit/s routing with it on, no errors). Software flow offloading (`flow_offloading=1`) routes LAN <-> WAN at 2.0-2.2 Gbit/s (see [Performance](#performance)); keep it on and leave `flow_offloading_hw` off |
