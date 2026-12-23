@@ -163,8 +163,8 @@ If you do not want to build, `docs/cudy-wr11000/` has the two images
 below, built from this branch at `r39726` (2026-12-23). The soak-tested
 sysupgrade image (2026-12-22, see Status) was built from the same commit
 before the branch was pushed, so it reported the old base's version; the
-one here was rebuilt to carry `r39726` and was not booted again, nor was
-the initramfs:
+one here was rebuilt to carry `r39726` and booted on 2026-12-23; the
+initramfs was rebuilt from its config but not booted again:
 
 | File | Use | Built from | SHA-256 |
 |---|---|---|---|
