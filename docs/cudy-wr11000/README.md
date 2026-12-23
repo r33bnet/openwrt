@@ -9,8 +9,8 @@ Target `qualcommbe/ipq53xx`, kernel 6.18, profile **Cudy WR11000**
 > kept in this repository), and the GL-BE9300/BE6500 ports in this tree. Use a serial console and back
 > up the whole NAND (above all `0:ART`) before writing anything.
 
-**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-20
-(`56161168d7`, r39619, Linux 6.18.68, GCC 15.3.0) plus commits for the
+**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-22
+(`a385966eda`, r39668, Linux 6.18.68, GCC 15.3.0) plus commits for the
 qualcommbe/ipq53xx + GL-BE9300 work rebased from the flint3-be9300 tree,
 this port, and the fixes the base needed. What was dropped because main
 already has it, and what still needs porting, is listed in those commit
@@ -27,7 +27,9 @@ throughput work in [Performance](#performance). On 2026-12-20 it was rebased
 onto main of that day, whose EDMA Tx completion interrupt placement
 replaced part of patch 0379, and built as r39619: NAND sysupgrade, WAN, LAN and Wi-Fi, the interrupt
 placement and the `qca-typed` switch header were re-checked, with a clean
-boot log.
+boot log. On 2026-12-22 it was rebased onto main of that day without
+conflicts, together with the Rx ring memory fix below, and built as r39726:
+a 23 h soak test with Wi-Fi and LAN clients ran without errors.
 
 ## Hardware
 
@@ -134,7 +136,10 @@ Rx refill 2048 entries in the low-memory profile, EDMA Rx 512 below
 512 MiB of RAM). In a 25 h
 soak test with Wi-Fi and LAN clients, free memory stayed at about 140 MiB
 and kernel memory flat, with LAN and Wi-Fi throughput unchanged, so the
-sysupgrade config no longer adds `zram-swap`.
+sysupgrade config no longer adds `zram-swap`. Without zram, a 23 h soak of
+r39726 kept free memory between 143 and 157 MiB, with the untracked kernel
+memory flat at 48–61 MiB (it had grown from about 190 to 280 MiB before the
+fix).
 
 **Wi-Fi.**
 
@@ -155,14 +160,16 @@ through nvmem; LAN uses the base and WAN uses base + 1 (`board.d/02_network`).
 ## Prebuilt images
 
 If you do not want to build, `docs/cudy-wr11000/` has the two images
-below, built from this branch at `r39619` (2026-12-20). The sysupgrade image
-is the one installed and tested on 2026-12-20 (see Status); the initramfs
-was rebuilt from its config but not booted again:
+below, built from this branch at `r39726` (2026-12-23). The soak-tested
+sysupgrade image (2026-12-22, see Status) was built from the same commit
+before the branch was pushed, so it reported the old base's version; the
+one here was rebuilt to carry `r39726` and was not booted again, nor was
+the initramfs:
 
 | File | Use | Built from | SHA-256 |
 |---|---|---|---|
-| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `a717cf9d1ef49690b5facdfc66b85312ef8d7ea93d8a73beaeb6b2f7aed32786` |
-| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `5c7754e26f259bbabbb4701d34bd0711d574f8c69dd6161682621eb7dd7cf15a` |
+| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `de7b2be3b4fb197d31aaba7d946038061188b8bd3424ac06ca5d425eb4acb862` |
+| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `32415b1f2a3a8ff9616d7d9f192726414d13b734e368f250f78c00c95fd76821` |
 
 Check them first (`sha256sum wr11000_*`), then follow
 [First boot](#first-boot-ram-only-nothing-written),
