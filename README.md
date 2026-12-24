@@ -181,7 +181,8 @@ If you do not want to build, `docs/cudy-wr11000/` has the two images
 below, built from this branch at `r39772` (2026-12-24). The soak-tested
 sysupgrade image (2026-12-23, see Status) was built from the same code
 before the branch was pushed, so it reported the old base's version; the
-one here was rebuilt to carry `r39772`. Coming from the `r39726` image or
+one here was rebuilt to carry `r39772`; both images were booted on
+2026-12-24 (TFTP initramfs, then a NAND sysupgrade in quad mode). Coming from the `r39726` image or
 older, flash it twice to move the overlay to `rootfs_1` (see
 [Install](#install)):
 
