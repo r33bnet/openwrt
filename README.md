@@ -9,8 +9,8 @@ Target `qualcommbe/ipq53xx`, kernel 6.18, profile **Cudy WR11000**
 > kept in this repository), and the GL-BE9300/BE6500 ports in this tree. Use a serial console and back
 > up the whole NAND (above all `0:ART`) before writing anything.
 
-**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-22
-(`a385966eda`, r39668, Linux 6.18.68, GCC 15.3.0) plus commits for the
+**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-23
+(`60bf4f5a29`, r39708, Linux 6.18.68, GCC 15.3.0) plus commits for the
 qualcommbe/ipq53xx + GL-BE9300 work rebased from the flint3-be9300 tree,
 this port, and the fixes the base needed. What was dropped because main
 already has it, and what still needs porting, is listed in those commit
@@ -29,7 +29,10 @@ replaced part of patch 0379, and built as r39619: NAND sysupgrade, WAN, LAN and 
 placement and the `qca-typed` switch header were re-checked, with a clean
 boot log. On 2026-12-22 it was rebased onto main of that day without
 conflicts, together with the Rx ring memory fix below, and built as r39726:
-a 23 h soak test with Wi-Fi and LAN clients ran without errors.
+a 23 h soak test with Wi-Fi and LAN clients ran without errors. On
+2026-12-23 it was rebased onto main of that day without conflicts, with the
+overlay moved to `rootfs_1` and the SPI-NAND switched to quad mode, and
+built as r39772: a 19 h soak ran without flash or UBI errors.
 
 ## Hardware
 
@@ -175,16 +178,17 @@ through nvmem; LAN uses the base and WAN uses base + 1 (`board.d/02_network`).
 ## Prebuilt images
 
 If you do not want to build, `docs/cudy-wr11000/` has the two images
-below, built from this branch at `r39726` (2026-12-23). The soak-tested
-sysupgrade image (2026-12-22, see Status) was built from the same commit
+below, built from this branch at `r39772` (2026-12-24). The soak-tested
+sysupgrade image (2026-12-23, see Status) was built from the same code
 before the branch was pushed, so it reported the old base's version; the
-one here was rebuilt to carry `r39726` and booted on 2026-12-23; the
-initramfs was rebuilt from its config but not booted again:
+one here was rebuilt to carry `r39772`. Coming from the `r39726` image or
+older, flash it twice to move the overlay to `rootfs_1` (see
+[Install](#install)):
 
 | File | Use | Built from | SHA-256 |
 |---|---|---|---|
-| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `de7b2be3b4fb197d31aaba7d946038061188b8bd3424ac06ca5d425eb4acb862` |
-| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `32415b1f2a3a8ff9616d7d9f192726414d13b734e368f250f78c00c95fd76821` |
+| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `e4a455b02b0d30314d1c1f61a27e217ba31df3b9fff99dbef60596b1d3ed6284` |
+| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `48dc76d83db8c70f5f05acb0bab57e3c315382a67cb496f8257d8446d0565aa2` |
 
 Check them first (`sha256sum wr11000_*`), then follow
 [First boot](#first-boot-ram-only-nothing-written),
@@ -376,7 +380,7 @@ re-checked at r38486):
 | Wi-Fi MACs from bdinfo | working, same as stock |
 | MLO client (STA) | working on 6 GHz alone, 5 + 6 GHz and 2.4 + 5 + 6 GHz, including reconnects (r38493). With links on both QCN9224 radios every station statistics call used to fail (`not found vif for vdev id 1`, `failed to pull fw stats: -71`, 1 s timeout); fixed by patch 994, which looks the vdev up across the chip |
 | LEDs / buttons | LEDs working: every LED checked by hand at r38502. Buttons working: WPS (GPIO 35) and reset (GPIO 30) both deliver press and release events to `/etc/rc.button/` (checked with a `hotplug.d/button` logger). WPS pairing itself needs a full wpad; `wpad-basic-mbedtls` has no WPS |
-| Quad SPI-NAND | working (2026-12-23): read-only comparison of all 24 partitions against single mode, quad-written data verified in single mode, and U-Boot boots quad-written kernels. Soak test pending |
+| Quad SPI-NAND | working (2026-12-23): read-only comparison of all 24 partitions against single mode, quad-written data verified in single mode, and U-Boot boots quad-written kernels. A 19 h soak (2026-12-24) with the overlay on `rootfs_1` showed no ECC, bitflip or UBI errors and no bad blocks; ten 20 MiB overlay writes at its start and end read back identical after dropping the page cache |
 | Overlay on `rootfs_1` | working (2026-12-23): installed from the initramfs with `sysupgrade -n`, from an older build in two steps (the first keeps the old layout, as designed), restored with `sysupgrade -r`, files persist across reboots, and a settings-keeping sysupgrade in the new layout works. `df` shows 42.1 MiB for `/overlay` (13.6 MiB before) |
 | Return to stock | working with `wr11000-restore-stock.ps1` (`ubiformat`): VERIFIED, then stock attaches with no ECC errors and mounts its overlay. The `.sh` version is not tested yet. The old `mtd write` restore corrupted the UBI (see Install) |
 | Switch tag / PPE Rx hashing | working (r39552): the switch uses the typed Atheros header (`qca-typed`, see [Performance](#performance)), so received traffic is hashed over all four EDMA Rx rings. WAN, LAN and DHCP re-tested |
