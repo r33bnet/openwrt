@@ -33,7 +33,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  #include <linux/skbuff.h>
  
  #include "edma.h"
-@@ -454,7 +456,7 @@
+@@ -454,7 +456,7 @@ static void edma_cfg_rx_fill_ring_cleanu
  		/* Get RxFill descriptor */
  		rxfill_desc = EDMA_RXFILL_DESC(rxfill_ring, cons_idx);
  
@@ -42,7 +42,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  
  		/* Get skb from opaque */
  		skb = (struct sk_buff *)EDMA_RXFILL_OPAQUE_GET(rxfill_desc);
-@@ -541,7 +543,7 @@
+@@ -541,7 +543,7 @@ static void edma_cfg_rx_desc_ring_cleanu
  		struct sk_buff *skb;
  
  		/* Update consumer index */
@@ -51,7 +51,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  
  		/* Get opaque from Rxdesc */
  		skb = (struct sk_buff *)EDMA_RXDESC_OPAQUE_GET(rxdesc_pri);
-@@ -575,8 +577,25 @@
+@@ -575,8 +577,25 @@ static void edma_cfg_rx_desc_ring_cleanu
  	rxdesc_ring->sdma = (dma_addr_t)0;
  }
  
@@ -77,7 +77,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  	struct edma_hw_info *hw_info = edma_ctx->hw_info;
  	struct edma_ring_info *rxfill = hw_info->rxfill;
  	struct edma_ring_info *rx = hw_info->rx;
-@@ -605,7 +624,7 @@
+@@ -605,7 +624,7 @@ static int edma_cfg_rx_rings_setup(void)
  		struct edma_rxfill_ring *rxfill_ring = NULL;
  
  		rxfill_ring = &edma_ctx->rxfill_rings[ring_idx];
@@ -86,7 +86,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  		rxfill_ring->ring_id = rxfill->ring_start + ring_idx;
  		rxfill_ring->alloc_size = alloc_size;
  		rxfill_ring->buf_len = buf_len;
-@@ -629,7 +648,7 @@
+@@ -629,7 +648,7 @@ static int edma_cfg_rx_rings_setup(void)
  		u32 ret;
  
  		rxdesc_ring = &edma_ctx->rx_rings[ring_idx];
@@ -95,7 +95,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  		rxdesc_ring->ring_id = rx->ring_start + ring_idx;
  
  		if (queue_id > EDMA_CPU_PORT_QUEUE_MAX(EDMA_RX_QUEUE_START)) {
-@@ -660,8 +679,8 @@
+@@ -660,8 +679,8 @@ static int edma_cfg_rx_rings_setup(void)
  		}
  	}
  
@@ -108,7 +108,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  
 --- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
-@@ -105,7 +105,7 @@
+@@ -105,7 +105,7 @@ static int edma_rx_alloc_buffer_list(str
  #endif
  		EDMA_RXFILL_PACKET_LEN_SET(rxfill_desc,
  					   (u32)(buf_len) & EDMA_RXFILL_BUF_SIZE_MASK);
@@ -117,7 +117,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  		num_alloc++;
  
  		EDMA_RXFILL_ENDIAN_SET(rxfill_desc);
-@@ -503,6 +503,7 @@
+@@ -503,6 +503,7 @@ static int edma_rx_reap(struct edma_rxde
  	struct edma_rxdesc_pri *next_rxdesc_pri;
  	struct regmap *regmap = ppe_dev->regmap;
  	struct device *dev = ppe_dev->dev;
@@ -125,7 +125,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  	u32 prod_idx, cons_idx, end_idx;
  	u32 work_to_do, work_done = 0;
  	struct sk_buff *next_skb;
-@@ -518,7 +519,7 @@
+@@ -518,7 +519,7 @@ static int edma_rx_reap(struct edma_rxde
  		regmap_read(regmap, reg, &prod_idx);
  		prod_idx = prod_idx & EDMA_RXDESC_PROD_IDX_MASK;
  		work_to_do = EDMA_DESC_AVAIL_COUNT(prod_idx,
@@ -134,7 +134,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  		rxdesc_ring->work_leftover = work_to_do;
  	}
  
-@@ -526,7 +527,7 @@
+@@ -526,7 +527,7 @@ static int edma_rx_reap(struct edma_rxde
  		work_to_do = budget;
  
  	rxdesc_ring->work_leftover -= work_to_do;
@@ -143,7 +143,7 @@ of 8192, with no change in LAN or Wi-Fi throughput.
  	next_rxdesc_pri = EDMA_RXDESC_PRI_DESC(rxdesc_ring, cons_idx);
  
  	/* Get opaque from RXDESC. */
-@@ -551,7 +552,7 @@
+@@ -551,7 +552,7 @@ static int edma_rx_reap(struct edma_rxde
  			dma_unmap_page(dev, dma_addr, PAGE_SIZE, DMA_FROM_DEVICE);
  
  		/* Update consumer index. */

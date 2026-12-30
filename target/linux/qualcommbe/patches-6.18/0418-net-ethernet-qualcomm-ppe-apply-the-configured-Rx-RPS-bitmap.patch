@@ -45,7 +45,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
 ---
 --- a/drivers/net/ethernet/qualcomm/ppe/edma.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/edma.c
-@@ -907,14 +907,22 @@ void edma_destroy(struct ppe_device *ppe
+@@ -906,14 +906,22 @@ void edma_destroy(struct ppe_device *ppe
  	kfree(edma_ctx->netdev_arr);
  }
  

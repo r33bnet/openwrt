@@ -20,7 +20,7 @@ reused as soon as it is freed, so the rings hold what they use.
 ---
 --- a/drivers/net/wireless/ath/ath12k/ce.c
 +++ b/drivers/net/wireless/ath/ath12k/ce.c
-@@ -69,7 +69,7 @@
+@@ -69,7 +69,7 @@ static int ath12k_ce_rx_post_pipe(struct
  
  	spin_lock_bh(&ab->ce.ce_lock);
  	while (pipe->rx_buf_needed) {
@@ -31,7 +31,7 @@ reused as soon as it is freed, so the rings hold what they use.
  			goto exit;
 --- a/drivers/net/wireless/ath/ath12k/dp.h
 +++ b/drivers/net/wireless/ath/ath12k/dp.h
-@@ -226,6 +226,24 @@
+@@ -226,6 +226,24 @@ struct ath12k_pdev_dp {
  #define DP_RX_BUFFER_SIZE_LITE	1024
  #define DP_RX_BUFFER_ALIGN_SIZE	128
  
@@ -58,7 +58,7 @@ reused as soon as it is freed, so the rings hold what they use.
  #define RX_MON_STATUS_BUF_RESERVATION	128
 --- a/drivers/net/wireless/ath/ath12k/dp_mon.c
 +++ b/drivers/net/wireless/ath/ath12k/dp_mon.c
-@@ -44,7 +44,7 @@
+@@ -44,7 +44,7 @@ struct sk_buff
  	struct sk_buff *skb;
  	dma_addr_t paddr;
  
@@ -67,7 +67,7 @@ reused as soon as it is freed, so the rings hold what they use.
  
  	if (!skb)
  		goto fail_alloc_skb;
-@@ -601,7 +601,8 @@
+@@ -601,7 +601,8 @@ int ath12k_dp_mon_buf_replenish(struct a
  	ath12k_hal_srng_access_begin(ab, srng);
  
  	while (req_entries > 0) {
@@ -77,7 +77,7 @@ reused as soon as it is freed, so the rings hold what they use.
  		if (unlikely(!skb))
  			goto fail_alloc_skb;
  
-@@ -690,7 +691,7 @@
+@@ -690,7 +691,7 @@ int ath12k_dp_mon_status_bufs_replenish(
  	num_remain = req_entries;
  
  	while (num_remain > 0) {
@@ -88,7 +88,7 @@ reused as soon as it is freed, so the rings hold what they use.
  
 --- a/drivers/net/wireless/ath/ath12k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath12k/dp_rx.c
-@@ -114,8 +114,8 @@
+@@ -114,8 +114,8 @@ int ath12k_dp_rx_bufs_replenish(struct a
  	}
  
  	while (num_remain > 0) {

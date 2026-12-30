@@ -27,7 +27,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
 ---
 --- a/drivers/net/ethernet/qualcomm/ppe/edma.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/edma.c
-@@ -947,13 +947,6 @@ int edma_setup(struct ppe_device *ppe_de
+@@ -946,13 +946,6 @@ int edma_setup(struct ppe_device *ppe_de
  	if (tx_requeue_stop != 0)
  		edma_ctx->tx_requeue_stop = true;
  
@@ -41,7 +41,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  	ret = edma_clock_configure();
  	if (ret) {
  		dev_err(dev, "Error in configuring the EDMA clocks\n");
-@@ -966,10 +959,19 @@ int edma_setup(struct ppe_device *ppe_de
+@@ -965,10 +958,19 @@ int edma_setup(struct ppe_device *ppe_de
  		return ret;
  	}
  
@@ -62,7 +62,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  	}
  
  	ret = edma_irq_register();
-@@ -979,7 +981,7 @@ int edma_setup(struct ppe_device *ppe_de
+@@ -978,7 +980,7 @@ int edma_setup(struct ppe_device *ppe_de
  		edma_ctx->intr_info.intr_rx = NULL;
  		kfree(edma_ctx->intr_info.intr_txcmpl);
  		edma_ctx->intr_info.intr_txcmpl = NULL;
@@ -71,7 +71,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  	}
  
  	edma_cfg_rx_enable_interrupts();
-@@ -988,4 +990,12 @@ int edma_setup(struct ppe_device *ppe_de
+@@ -987,4 +989,12 @@ int edma_setup(struct ppe_device *ppe_de
  	dev_info(dev, "EDMA configuration successful\n");
  
  	return 0;

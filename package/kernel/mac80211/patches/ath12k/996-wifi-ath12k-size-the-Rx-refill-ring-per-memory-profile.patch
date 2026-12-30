@@ -9,7 +9,7 @@ halves the buffers each radio keeps posted on 512 MiB systems.
 ---
 --- a/drivers/net/wireless/ath/ath12k/core.c
 +++ b/drivers/net/wireless/ath/ath12k/core.c
-@@ -49,6 +49,7 @@
+@@ -49,6 +49,7 @@ ath12k_mem_profile_based_param ath12k_me
  		.max_client_dbs_sbs = 128,
  		.dp_params = {
  			.tx_comp_ring_size = 32768,
@@ -17,7 +17,7 @@ halves the buffers each radio keeps posted on 512 MiB systems.
  			.rxdma_monitor_buf_ring_size = 4096,
  			.rxdma_monitor_dst_ring_size = 8192,
  			.num_pool_tx_desc = 32768,
-@@ -63,6 +64,7 @@
+@@ -63,6 +64,7 @@ ath12k_mem_profile_based_param ath12k_me
  		.max_client_dbs_sbs = 64,
  		.dp_params = {
  			.tx_comp_ring_size = 16384,
@@ -27,7 +27,7 @@ halves the buffers each radio keeps posted on 512 MiB systems.
  			.num_pool_tx_desc = 16384,
 --- a/drivers/net/wireless/ath/ath12k/core.h
 +++ b/drivers/net/wireless/ath/ath12k/core.h
-@@ -946,6 +946,7 @@
+@@ -946,6 +946,7 @@ struct ath12k_wsi_info {
  
  struct ath12k_dp_profile_params {
  	u32 tx_comp_ring_size;
@@ -37,7 +37,7 @@ halves the buffers each radio keeps posted on 512 MiB systems.
  	u32 num_pool_tx_desc;
 --- a/drivers/net/wireless/ath/ath12k/dp.h
 +++ b/drivers/net/wireless/ath/ath12k/dp.h
-@@ -205,7 +205,8 @@
+@@ -205,7 +205,8 @@ struct ath12k_pdev_dp {
  #define DP_REO_EXCEPTION_RING_SIZE	128
  #define DP_REO_CMD_RING_SIZE		256
  #define DP_REO_STATUS_RING_SIZE		2048
@@ -49,7 +49,7 @@ halves the buffers each radio keeps posted on 512 MiB systems.
  #define DP_RXDMA_ERR_DST_RING_SIZE	1024
 --- a/drivers/net/wireless/ath/ath12k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath12k/dp_rx.c
-@@ -1702,7 +1702,7 @@
+@@ -1702,7 +1702,7 @@ int ath12k_dp_rx_alloc(struct ath12k_bas
  	ret = ath12k_dp_srng_setup(ab,
  				   &dp->rx_refill_buf_ring.refill_buf_ring,
  				   HAL_RXDMA_BUF, 0, 0,

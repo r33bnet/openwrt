@@ -303,7 +303,7 @@ DHCP work as before.
  #include <linux/etherdevice.h>
  #include <linux/irqreturn.h>
  #include <linux/kernel.h>
-@@ -154,6 +156,34 @@ static inline uint8_t edma_rx_checksum_v
+@@ -149,6 +151,34 @@ static inline uint8_t edma_rx_checksum_v
  	return skb->ip_summed;
  }
  
@@ -338,7 +338,7 @@ DHCP work as before.
  static void edma_rx_process_last_segment(struct edma_rxdesc_ring *rxdesc_ring,
  					 struct edma_rxdesc_pri *rxdesc_pri)
  {
-@@ -220,6 +250,14 @@ static void edma_rx_process_last_segment
+@@ -215,6 +245,14 @@ static void edma_rx_process_last_segment
  	pr_debug("edma_context:%pK skb:%pK Jumbo pkt_length:%u\n",
  		 edma_ctx, skb_head, skb_head->len);
  
@@ -353,7 +353,7 @@ DHCP work as before.
  	skb_head->protocol = eth_type_trans(skb_head, dev);
  
  	/* Send packet up the stack. */
-@@ -371,6 +409,9 @@ send_to_stack:
+@@ -366,6 +404,9 @@ send_to_stack:
  	netdev_dbg(skb->dev, "edma_context:%pK, skb:%pK pkt_length:%u\n",
  		   edma_ctx, skb, skb->len);
  
@@ -363,7 +363,7 @@ DHCP work as before.
  	skb->protocol = eth_type_trans(skb, skb->dev);
  	if (skb->dev->features & NETIF_F_GRO)
  		napi_gro_receive(&rxdesc_ring->napi, skb);
-@@ -406,6 +447,16 @@ static struct net_device *edma_rx_get_sr
+@@ -401,6 +442,16 @@ static struct net_device *edma_rx_get_sr
  		return NULL;
  	}
  

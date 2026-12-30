@@ -20,7 +20,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
 ---
 --- a/drivers/net/ethernet/qualcomm/ppe/edma.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/edma.c
-@@ -566,6 +566,7 @@ static int edma_irq_configure(void)
+@@ -565,6 +565,7 @@ static int edma_irq_configure(void)
  	struct platform_device *pdev;
  	struct device_node *edma_np;
  	u32 i;
@@ -28,7 +28,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  
  	pdev = to_platform_device(dev);
  	edma_np = of_get_child_by_name(dev->of_node, EDMA_NODE_NAME);
-@@ -582,11 +583,13 @@ static int edma_irq_configure(void)
+@@ -581,11 +582,13 @@ static int edma_irq_configure(void)
  			 txcmpl->ring_start + i);
  		edma_ctx->intr_info.intr_txcmpl[i] = of_irq_get_byname(edma_np, edma_irq_name);
  		if (edma_ctx->intr_info.intr_txcmpl[i] < 0) {
@@ -43,7 +43,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  		}
  
  		dev_dbg(dev, "%s: intr_info.intr_txcmpl[%u] = %u\n",
-@@ -598,6 +601,7 @@ static int edma_irq_configure(void)
+@@ -597,6 +600,7 @@ static int edma_irq_configure(void)
  	if (!edma_ctx->intr_info.intr_rx) {
  		of_node_put(edma_np);
  		kfree(edma_ctx->intr_info.intr_txcmpl);
@@ -51,7 +51,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  		return -ENOMEM;
  	}
  
-@@ -607,12 +611,15 @@ static int edma_irq_configure(void)
+@@ -606,12 +610,15 @@ static int edma_irq_configure(void)
  			 rx->ring_start + i);
  		edma_ctx->intr_info.intr_rx[i] = of_irq_get_byname(edma_np, edma_irq_name);
  		if (edma_ctx->intr_info.intr_rx[i] < 0) {
@@ -68,7 +68,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  		}
  
  		dev_dbg(dev, "%s: intr_info.intr_rx[%u] = %u\n",
-@@ -625,7 +632,9 @@ static int edma_irq_configure(void)
+@@ -624,7 +631,9 @@ static int edma_irq_configure(void)
  		dev_err(dev, "%s: misc_intr irq get failed\n", edma_np->name);
  		of_node_put(edma_np);
  		kfree(edma_ctx->intr_info.intr_rx);
@@ -78,7 +78,7 @@ Signed-off-by: Francois Guerraz <kubrick@fgv6.net>
  		return edma_ctx->intr_info.intr_misc;
  	}
  
-@@ -967,7 +976,9 @@ int edma_setup(struct ppe_device *ppe_de
+@@ -966,7 +975,9 @@ int edma_setup(struct ppe_device *ppe_de
  	if (ret) {
  		dev_err(dev, "Error in irq registration\n");
  		kfree(edma_ctx->intr_info.intr_rx);

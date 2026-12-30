@@ -17,7 +17,7 @@ reused as soon as it is freed, so the rings hold what they use.
 ---
 --- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/edma_rx.c
-@@ -49,7 +49,13 @@
+@@ -49,7 +49,13 @@ static int edma_rx_alloc_buffer_list(str
  
  		rxfill_desc = EDMA_RXFILL_DESC(rxfill_ring, prod_idx);
  
