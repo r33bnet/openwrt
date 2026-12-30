@@ -107,15 +107,16 @@
 		};
 
 		/*
-		 * QCN9224 host DDR, at the vendor's first WKK slot with the
-		 * vendor 512 MiB profile's size, 37 MiB. The GL-BE9300/BE6500
-		 * ports use 50 MiB, but they have 1 GiB of RAM. The in-tree
-		 * firmware uses 32.3 MiB here in memory mode 1 ("using fixed
-		 * PCI host DDR ... used 33857536"); a request that does not
-		 * fit fails loudly ("exceeds host DDR size").
+		 * QCN9224 host DDR, at the vendor's first WKK slot. The vendor
+		 * 512 MiB profile reserves 37 MiB; WLAN.WBE.1.6-01342 uses
+		 * 24.3 MiB of it in memory mode 1 ("using fixed PCI host DDR
+		 * ... used 25468928"), so reserve 26 MiB and give the rest to
+		 * Linux. 1.6-01243 (linux-firmware) needs 32.3 MiB and does
+		 * not fit; a request that does not fit fails loudly ("exceeds
+		 * host DDR size").
 		 */
 		qcn9274_host_ddr: qcn9274-host-ddr@4ed00000 {
-			reg = <0x0 0x4ed00000 0x0 0x02500000>;
+			reg = <0x0 0x4ed00000 0x0 0x01a00000>;
 			no-map;
 		};
 	};
