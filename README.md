@@ -9,8 +9,8 @@ Target `qualcommbe/ipq53xx`, kernel 6.18, profile **Cudy WR11000**
 > kept in this repository), and the GL-BE9300/BE6500 ports in this tree. Use a serial console and back
 > up the whole NAND (above all `0:ART`) before writing anything.
 
-**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-23
-(`60bf4f5a29`, r39708, Linux 6.18.68, GCC 15.3.0) plus commits for the
+**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-30
+(`fee431c05b`, r39940, Linux 6.18.71, GCC 15.3.0) plus commits for the
 qualcommbe/ipq53xx + GL-BE9300 work rebased from the flint3-be9300 tree,
 this port, and the fixes the base needed. What was dropped because main
 already has it, and what still needs porting, is listed in those commit
@@ -32,7 +32,12 @@ conflicts, together with the Rx ring memory fix below, and built as r39726:
 a 23 h soak test with Wi-Fi and LAN clients ran without errors. On
 2026-12-23 it was rebased onto main of that day without conflicts, with the
 overlay moved to `rootfs_1` and the SPI-NAND switched to quad mode, and
-built as r39772: a 19 h soak ran without flash or UBI errors.
+built as r39772: a 19 h soak ran without flash or UBI errors. On
+2026-12-30 it was rebased onto main of that day (one conflict: main dropped
+`kmod-crypto-michael-mic` from ath12k), its patches refreshed for Linux
+6.18.71, the QCN9224 moved to WLAN.WBE.1.6-01342 firmware with a smaller host
+memory region (see Memory and Wi-Fi below), and built as
+r40012: WAN and all three Wi-Fi APs, with MLO, came up with a clean boot log.
 
 ## Hardware
 
@@ -129,9 +134,10 @@ SHA-1 checks pass, after a reboot and a power-on reset).
 
 **Memory.** Uses the vendor 512 MiB profile: Q6 35 MiB at `0x4a900000`, then
 m3-dump, ETR, caldb, MLO at `0x4db00000`, and no `tzapp`. The QCN9224 host
-region is the vendor's 37 MiB (`0x02500000`); the firmware uses 32.3 MiB of
-it ("using fixed PCI host DDR ... used 33857536"). The GL ports give it
-50 MiB, but they have 1 GiB of RAM. ramoops sits in the gap at `0x4da00000`,
+region is 26 MiB (`0x01a00000`): WLAN.WBE.1.6-01342 uses 24.3 MiB of it
+("using fixed PCI host DDR ... used 25468928"). The vendor 512 MiB profile
+reserves 37 MiB, which linux-firmware's 1.6-01243 needs (32.3 MiB); the GL
+ports give it 50 MiB, but they have 1 GiB of RAM. ramoops sits in the gap at `0x4da00000`,
 so a crash log survives a reboot.
 
 Both radios run ath12k's low-memory profile (`qcom,ath12k-fw-memory-mode =
@@ -141,7 +147,9 @@ Both radios run ath12k's low-memory profile (`qcom,ath12k-fw-memory-mode =
 profile for the integrated radio; patch 993 makes it follow the DT property
 like PCI does. Before these changes Linux had 368 MiB and about 26 MiB
 available after 2 h with three APs and an MLO client; at r38491 it has
-381 MiB.
+381 MiB. At r40012, with the 26 MiB QCN9224 region, the kernel reports
+`Memory: 397596K/524288K available` at boot, 11 MiB more than with the
+37 MiB region (386356K).
 
 ath12k (both radios) and EDMA took their Rx ring buffers from the shared
 page fragment cache, where a buffer waiting in a ring keeps a whole 32 KiB
@@ -161,6 +169,16 @@ fix).
 
 **Wi-Fi.**
 
+- Firmware: the IPQ5332 runs WLAN.WBE.1.6-01270 (`ath12k-firmware-ipq5332`:
+  split `.mdt` images and the QSDK memory layout, with the BDF window at
+  `0x4b500000`). The QCN9224 runs WLAN.WBE.1.6-01342 from Qualcomm's
+  [ath12k-firmware](https://git.codelinaro.org/clo/ath-firmware/ath12k-firmware)
+  repository (`ath12k-firmware-qcn9274-wbe16`, in place of linux-firmware's
+  1.6-01243). The IPQ5332 build of 01342 does not run on this board yet: it
+  needs its shared text PD image (`q6_fw4.mbn`) loaded and described to the
+  RootPD, and even then its UserPD asserts in `platform_regulatory_auth.c`
+  once the calibration data is downloaded, whatever calibration data it is
+  given (the ART copy, a trimmed copy, or the plain BDF).
 - `ipq-wifi-cudy_wr11000` holds `board-2.bin` containers keyed
   `bus=ahb,…,qmi-board-id=22` and `bus=pci,…,qmi-board-id=4121`. The BDFs are
   Cudy's own, from the stock firmware rootfs
@@ -178,18 +196,18 @@ through nvmem; LAN uses the base and WAN uses base + 1 (`board.d/02_network`).
 ## Prebuilt images
 
 If you do not want to build, `docs/cudy-wr11000/` has the two images
-below, built from this branch at `r39772` (2026-12-24). The soak-tested
-sysupgrade image (2026-12-23, see Status) was built from the same code
-before the branch was pushed, so it reported the old base's version; the
-one here was rebuilt to carry `r39772`; both images were booted on
-2026-12-24 (TFTP initramfs, then a NAND sysupgrade in quad mode). Coming from the `r39726` image or
-older, flash it twice to move the overlay to `rootfs_1` (see
-[Install](#install)):
+below, built from this branch at `r40012` (2026-12-30). The sysupgrade image
+booted on 2026-12-30 (Wi-Fi on all three radios with MLO, WAN, the smaller
+QCN9224 memory region) was built from the same code before the branch was
+pushed, so it reported a different version string; the images here were
+rebuilt to carry `r40012` and have not been booted themselves. Coming from
+the `r39726` image or older, flash it twice to move the overlay to
+`rootfs_1` (see [Install](#install)):
 
 | File | Use | Built from | SHA-256 |
 |---|---|---|---|
-| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `e4a455b02b0d30314d1c1f61a27e217ba31df3b9fff99dbef60596b1d3ed6284` |
-| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `48dc76d83db8c70f5f05acb0bab57e3c315382a67cb496f8257d8446d0565aa2` |
+| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `6d68359a401b51584b07640ecde52e86dfecd0813de203085893899070a9ac3d` |
+| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `6a933ed067f815b62b16e09f80b31266f2f9a2385cf974c5aff695160f574758` |
 
 Check them first (`sha256sum wr11000_*`), then follow
 [First boot](#first-boot-ram-only-nothing-written),
@@ -453,5 +471,6 @@ target/linux/qualcommbe/ipq53xx/base-files/lib/upgrade/platform.sh     (BE6500 h
 target/linux/qualcommbe/ipq53xx/base-files/lib/preinit/25_cudy_wr11000_rootfs_1   new (attaches the overlay's UBI)
 package/boot/uboot-tools/uboot-envtools/files/qualcommbe_ipq53xx
 package/firmware/ipq-wifi/Makefile, src/board-cudy_wr11000.{ipq5332,qcn9274}
+package/firmware/ath12k-firmware/                                      ath12k-firmware-qcn9274-wbe16 (QCN9224 WLAN.WBE.1.6-01342)
 docs/cudy-wr11000/                                                     this file, backup/restore scripts, prebuilt images
 ```
