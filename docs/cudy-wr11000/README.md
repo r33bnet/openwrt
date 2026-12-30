@@ -197,10 +197,10 @@ through nvmem; LAN uses the base and WAN uses base + 1 (`board.d/02_network`).
 
 If you do not want to build, `docs/cudy-wr11000/` has the two images
 below, built from this branch at `r40012` (2026-12-30). The sysupgrade image
-booted on 2026-12-30 (Wi-Fi on all three radios with MLO, WAN, the smaller
-QCN9224 memory region) was built from the same code before the branch was
-pushed, so it reported a different version string; the images here were
-rebuilt to carry `r40012` and have not been booted themselves. Coming from
+here was booted on 2026-12-30 as a NAND sysupgrade: Wi-Fi on all three
+radios with MLO, WAN, and the smaller QCN9224 memory region all came up with
+a clean boot log. The initramfs image was rebuilt from the same code with
+the minimal config and has not been booted yet at `r40012`. Coming from
 the `r39726` image or older, flash it twice to move the overlay to
 `rootfs_1` (see [Install](#install)):
 
