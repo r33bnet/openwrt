@@ -9,8 +9,8 @@ Target `qualcommbe/ipq53xx`, kernel 6.18, profile **Cudy WR11000**
 > kept in this repository), and the GL-BE9300/BE6500 ports in this tree. Use a serial console and back
 > up the whole NAND (above all `0:ART`) before writing anything.
 
-**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2026-12-30
-(`fee431c05b`, r39940, Linux 6.18.71, GCC 15.3.0) plus commits for the
+**Tree base.** Branch `cudy-wr11000` is OpenWrt main of 2027-01-01
+(`80e89d38d9`, r39996, Linux 6.18.71, GCC 15.3.0) plus commits for the
 qualcommbe/ipq53xx + GL-BE9300 work rebased from the flint3-be9300 tree,
 this port, and the fixes the base needed. What was dropped because main
 already has it, and what still needs porting, is listed in those commit
@@ -38,6 +38,11 @@ built as r39772: a 19 h soak ran without flash or UBI errors. On
 6.18.71, the QCN9224 moved to WLAN.WBE.1.6-01342 firmware with a smaller host
 memory region (see Memory and Wi-Fi below), and built as
 r40012: WAN and all three Wi-Fi APs, with MLO, came up with a clean boot log.
+On 2027-01-01 it was rebased onto main of that day without conflicts and
+built as r40072, with the feeds of the same day; this build has not been
+booted yet. Main's new patch 0373 (SGMII MAC mode for 2500BASE-X) changes
+the PCS setup of the 2.5G link between the SoC and the switch, which carries
+all wired ports, so check WAN and LAN first.
 
 ## Hardware
 
@@ -196,18 +201,18 @@ through nvmem; LAN uses the base and WAN uses base + 1 (`board.d/02_network`).
 ## Prebuilt images
 
 If you do not want to build, `docs/cudy-wr11000/` has the two images
-below, built from this branch at `r40012` (2026-12-30). The sysupgrade image
-here was booted on 2026-12-30 as a NAND sysupgrade: Wi-Fi on all three
-radios with MLO, WAN, and the smaller QCN9224 memory region all came up with
-a clean boot log. The initramfs image was rebuilt from the same code with
-the minimal config and has not been booted yet at `r40012`. Coming from
+below, built from this branch at `r40072` (2027-01-01). Neither has been
+booted yet. The last release booted on hardware is `r40012` (2026-12-30, in
+this branch's git history), as a NAND sysupgrade: Wi-Fi on all three radios
+with MLO, WAN, and the smaller QCN9224 memory region all came up with a clean
+boot log. Since then only OpenWrt main and the feeds have changed. Coming from
 the `r39726` image or older, flash it twice to move the overlay to
 `rootfs_1` (see [Install](#install)):
 
 | File | Use | Built from | SHA-256 |
 |---|---|---|---|
-| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `6d68359a401b51584b07640ecde52e86dfecd0813de203085893899070a9ac3d` |
-| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `6a933ed067f815b62b16e09f80b31266f2f9a2385cf974c5aff695160f574758` |
+| `wr11000_initramfs.itb` | TFTP RAM boot, writes nothing. LAN with DHCP, SSH and LuCI over HTTP to flash the sysupgrade; **no Wi-Fi** | `configs/cudy-wr11000-initramfs.config` | `2b17e195e9678030c1bd0354a29072e5c8973600cfcd86bd7bbccd8016a10456` |
+| `wr11000_sysupgrade.bin` | NAND install: full image with Wi-Fi and LuCI, plus the `btop`, `bmon`, `iftop`, `nmap`, `screen` and `speedtestcpp` tools. IPv4 only: no DHCPv6 client or server and no PPPoE (add `odhcp6c`, `odhcpd-ipv6only` and `ppp-mod-pppoe` to build your own) | `configs/cudy-wr11000-sysupgrade.config` | `68da5618acce183be0a13f0ce7f99ac10a49a828cf797372d2a217d209996f57` |
 
 Check them first (`sha256sum wr11000_*`), then follow
 [First boot](#first-boot-ram-only-nothing-written),
