@@ -39,10 +39,11 @@ built as r39772: a 19 h soak ran without flash or UBI errors. On
 memory region (see Memory and Wi-Fi below), and built as
 r40012: WAN and all three Wi-Fi APs, with MLO, came up with a clean boot log.
 On 2027-01-01 it was rebased onto main of that day without conflicts and
-built as r40072, with the feeds of the same day; this build has not been
-booted yet. Main's new patch 0373 (SGMII MAC mode for 2500BASE-X) changes
-the PCS setup of the 2.5G link between the SoC and the switch, which carries
-all wired ports, so check WAN and LAN first.
+built as r40072, with the feeds of the same day: it boots from NAND with the
+switch link, WAN and the APs on all three radios up and a clean boot log.
+Main's new patch 0373 (SGMII MAC mode for 2500BASE-X) changes the PCS setup
+of the 2.5G link between the SoC and the switch; the link still comes up at
+2.5 Gbit/s.
 
 ## Hardware
 
@@ -201,11 +202,10 @@ through nvmem; LAN uses the base and WAN uses base + 1 (`board.d/02_network`).
 ## Prebuilt images
 
 If you do not want to build, `docs/cudy-wr11000/` has the two images
-below, built from this branch at `r40072` (2027-01-01). Neither has been
-booted yet. The last release booted on hardware is `r40012` (2026-12-30, in
-this branch's git history), as a NAND sysupgrade: Wi-Fi on all three radios
-with MLO, WAN, and the smaller QCN9224 memory region all came up with a clean
-boot log. Since then only OpenWrt main and the feeds have changed. Coming from
+below, built from this branch at `r40072` (2027-01-01). The sysupgrade image
+here was booted from NAND on 2027-01-01: WAN and the APs on all three radios
+came up with a clean boot log. The initramfs image was built from the same
+code with the minimal config; no boot of it is recorded at `r40072`. Coming from
 the `r39726` image or older, flash it twice to move the overlay to
 `rootfs_1` (see [Install](#install)):
 
